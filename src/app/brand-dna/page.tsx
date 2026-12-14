@@ -1,0 +1,1075 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  Check,
+  Copy,
+  Edit3,
+  KeyRound,
+  Loader2,
+  Lock,
+  LockOpen,
+  Plus,
+  Save,
+  Trash2,
+  Wand2,
+  X,
+} from "lucide-react";
+import { LanguageSelect } from "@/components/ui/language-select";
+import { useBrandRail } from "@/context/brandrail-context";
+import {
+  BRAND_ARCHETYPES,
+  VOICE_SLIDERS,
+  generateInstantVoicePreview,
+} from "@/lib/voice-matrix";
+import {
+  ArchetypeId,
+  CopyLanguage,
+  OutputLanguage,
+  VoiceDimensions,
+  VoicePillar,
+} from "@/types/brandrail";
+
+type BrandDnaTab = "voice" | "pillars" | "profile";
+
+export default function BrandDnaPage() {
+  const { activeBrand, updateActiveBrand, geminiApiKey, openApiKeyModal, t } =
+    useBrandRail();
+
+  const [activeTab, setActiveTab] = useState<BrandDnaTab>("voice");
+  const [previewLang, setPreviewLang] = useState<CopyLanguage>("id");
+  const [archetypeUnlocked, setArchetypeUnlocked] = useState(
+    !activeBrand.archetypeId
+  );
+  const [pendingArchetypeId, setPendingArchetypeId] =
+    useState<ArchetypeId | null>(activeBrand.archetypeId);
+
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [missingKeyError, setMissingKeyError] = useState(false);
+
+  const [editingPillarId, setEditingPillarId] = useState<string | null>(null);
+  const [draftPillar, setDraftPillar] = useState<VoicePillar | null>(null);
+  const [addPillarOpen, setAddPillarOpen] = useState(false);
+  const [newPillarForm, setNewPillarForm] = useState({
+    title: "",
+    description: "",
+    onBrandExample: "",
+    offBrandExample: "",
+  });
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [copiedCardId, setCopiedCardId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!addPillarOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAddPillarOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [addPillarOpen]);
+
+  const activeArchetype = BRAND_ARCHETYPES.find(
+    (a) => a.id === activeBrand.archetypeId
+  );
+
+  const resolvedPreviewLang: CopyLanguage =
+    activeBrand.primaryLanguage === "both"
+      ? previewLang
+      : activeBrand.primaryLanguage;
+
+  const previewCards = useMemo(
+    () =>
+      generateInstantVoicePreview(
+        activeBrand.name,
+        activeBrand.voiceDimensions,
+        resolvedPreviewLang
+      ),
+    [
+      activeBrand.name,
+      activeBrand.voiceDimensions,
+      resolvedPreviewLang,
+    ]
+  );
+
+  const showNotice = (message: string) => {
+    setSavedNotice(message);
+    setTimeout(() => setSavedNotice(null), 2200);
+  };
+
+  const handleUnlockArchetype = () => {
+    setPendingArchetypeId(activeBrand.archetypeId);
+    setArchetypeUnlocked(true);
+  };
+
+  const handleConfirmArchetype = () => {
+    if (!pendingArchetypeId) {
+      setArchetypeUnlocked(false);
+      return;
+    }
+    const preset = BRAND_ARCHETYPES.find((a) => a.id === pendingArchetypeId);
+    if (!preset) return;
+    updateActiveBrand({
+      archetypeId: pendingArchetypeId,
+      voiceDimensions: { ...preset.dimensions },
+    });
+    setArchetypeUnlocked(false);
+    showNotice(`Archetype locked to ${preset.name}.`);
+  };
+
+  const handleSliderChange = (key: keyof VoiceDimensions, value: number) => {
+    updateActiveBrand({
+      voiceDimensions: {
+        ...activeBrand.voiceDimensions,
+        [key]: value,
+      },
+    });
+  };
+
+  const handleCopyPreviewCard = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedCardId(id);
+      setTimeout(() => setCopiedCardId(null), 1600);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
+
+  const handleGeneratePillars = async () => {
+    setIsGenerating(true);
+    setApiError(null);
+    setMissingKeyError(false);
+
+    try {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (geminiApiKey) {
+        headers["x-gemini-api-key"] = geminiApiKey;
+      }
+
+      const res = await fetch("/api/gemini/brand-pillars", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ brand: activeBrand }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        if (data.code === "MISSING_API_KEY") {
+          setMissingKeyError(true);
+        }
+        throw new Error(data.error || "Gagal menghasilkan Brand Pillars.");
+      }
+
+      if (Array.isArray(data.pillars) && data.pillars.length > 0) {
+        updateActiveBrand({ voicePillars: data.pillars });
+        setActiveTab("pillars");
+        showNotice("3 Voice Pillars baru berhasil dibuat.");
+      }
+    } catch (err) {
+      setApiError(
+        err instanceof Error ? err.message : "Terjadi kesalahan saat memanggil AI."
+      );
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleOpenAddPillar = () => {
+    setNewPillarForm({
+      title: "",
+      description: "",
+      onBrandExample: "",
+      offBrandExample: "",
+    });
+    setAddPillarOpen(true);
+  };
+
+  const handleSubmitNewPillar = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newPillarForm.title.trim()) return;
+    const newPillar: VoicePillar = {
+      id: `pillar-${Date.now()}`,
+      title: newPillarForm.title.trim(),
+      description: newPillarForm.description.trim(),
+      onBrandExample: newPillarForm.onBrandExample.trim(),
+      offBrandExample: newPillarForm.offBrandExample.trim(),
+    };
+    updateActiveBrand({
+      voicePillars: [...activeBrand.voicePillars, newPillar],
+    });
+    setAddPillarOpen(false);
+    showNotice("New voice pillar added.");
+  };
+
+  const handleDeletePillar = (id: string) => {
+    updateActiveBrand({
+      voicePillars: activeBrand.voicePillars.filter((p) => p.id !== id),
+    });
+    if (editingPillarId === id) {
+      setEditingPillarId(null);
+      setDraftPillar(null);
+    }
+    showNotice("Brand Pillar dihapus.");
+  };
+
+  const startEditingPillar = (pillar: VoicePillar) => {
+    setEditingPillarId(pillar.id);
+    setDraftPillar({ ...pillar });
+  };
+
+  const saveEditingPillar = () => {
+    if (!draftPillar) return;
+    const updated = activeBrand.voicePillars.map((p) =>
+      p.id === draftPillar.id ? draftPillar : p
+    );
+    updateActiveBrand({ voicePillars: updated });
+    setEditingPillarId(null);
+    setDraftPillar(null);
+    showNotice("Perubahan disimpan.");
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Clean Header with 3-Tab Navigation Below Title & Description */}
+      <div className="space-y-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">
+            {t.brandDna.title}
+          </h1>
+          <p className="mt-1 text-sm text-muted">
+            {t.brandDna.subtitle(activeBrand.name)}
+          </p>
+        </div>
+
+        <div
+          className="inline-flex flex-wrap rounded-xl bg-segment p-1"
+          role="tablist"
+          aria-label="Brand DNA sections"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "voice"}
+            onClick={() => setActiveTab("voice")}
+            className={`min-h-[36px] rounded-lg px-4 py-1.5 text-[13px] font-medium transition ${
+              activeTab === "voice"
+                ? "bg-white text-ink shadow-sm"
+                : "text-muted hover:text-ink"
+            }`}
+          >
+            {t.brandDna.tabVoice}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "pillars"}
+            onClick={() => setActiveTab("pillars")}
+            className={`inline-flex min-h-[36px] items-center gap-2 rounded-lg px-4 py-1.5 text-[13px] font-medium transition ${
+              activeTab === "pillars"
+                ? "bg-white text-ink shadow-sm"
+                : "text-muted hover:text-ink"
+            }`}
+          >
+            {t.brandDna.tabPillars}
+            <span className="font-mono text-xs text-muted">
+              {activeBrand.voicePillars.length}
+            </span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "profile"}
+            onClick={() => setActiveTab("profile")}
+            className={`min-h-[36px] rounded-lg px-4 py-1.5 text-[13px] font-medium transition ${
+              activeTab === "profile"
+                ? "bg-white text-ink shadow-sm"
+                : "text-muted hover:text-ink"
+            }`}
+          >
+            {t.brandDna.tabProfile}
+          </button>
+        </div>
+      </div>
+
+      {savedNotice && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-900"
+        >
+          <Check className="h-4 w-4" aria-hidden="true" />
+          {savedNotice}
+        </div>
+      )}
+
+      {/* TAB 1: VOICE & LIVE PREVIEW (Calm, Uncrowded 2-Column Workbench) */}
+      {activeTab === "voice" && (
+        <div role="tabpanel" className="grid gap-8 lg:grid-cols-12">
+          {/* Left Column: Locked Archetype + Clean Sliders */}
+          <div className="space-y-6 lg:col-span-6">
+            {/* Archetype Lock Card */}
+            <div className="rounded-xl border border-hairline bg-white p-6 shadow-[0_1px_2px_rgba(24,24,27,0.03)]">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-[15px] font-semibold text-ink">
+                      {t.brandDna.archetypeTitle}
+                    </h2>
+                    {!archetypeUnlocked && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-subtle px-2.5 py-0.5 text-[11px] font-medium text-muted">
+                        <Lock className="h-3 w-3" aria-hidden="true" />
+                        {t.brandDna.locked}
+                      </span>
+                    )}
+                  </div>
+                  {!archetypeUnlocked && activeArchetype && (
+                    <div className="mt-2.5">
+                      <div className="text-[15px] font-semibold text-rail-ink">
+                        {activeArchetype.name}
+                      </div>
+                      <p className="mt-0.5 text-[13.5px] leading-relaxed text-muted">
+                        {activeBrand.primaryLanguage === "en"
+                          ? activeArchetype.subtitleEn
+                          : activeArchetype.subtitleId}
+                      </p>
+                    </div>
+                  )}
+                  {!archetypeUnlocked && !activeArchetype && (
+                    <p className="mt-2 text-[13.5px] text-muted">
+                      Custom voice calibration active.
+                    </p>
+                  )}
+                </div>
+
+                {!archetypeUnlocked && (
+                  <button
+                    type="button"
+                    onClick={handleUnlockArchetype}
+                    className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 text-xs font-medium text-ink transition hover:bg-subtle"
+                  >
+                    <LockOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t.brandDna.change}
+                  </button>
+                )}
+              </div>
+
+              {archetypeUnlocked && (
+                <div className="mt-4 space-y-4">
+                  <p className="text-xs text-muted">
+                    {t.brandDna.archetypeHelp}
+                  </p>
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {BRAND_ARCHETYPES.map((preset) => {
+                      const selected = pendingArchetypeId === preset.id;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => setPendingArchetypeId(preset.id)}
+                          className={`rounded-xl border p-3.5 text-left transition ${
+                            selected
+                              ? "border-rail bg-rail-soft"
+                              : "border-hairline bg-canvas/50 hover:border-control hover:bg-white"
+                          }`}
+                        >
+                          <div className="text-[13.5px] font-semibold text-ink">
+                            {preset.name}
+                          </div>
+                          <p className="mt-1 text-xs leading-relaxed text-muted">
+                            {activeBrand.primaryLanguage === "en"
+                              ? preset.subtitleEn
+                              : preset.subtitleId}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPendingArchetypeId(activeBrand.archetypeId);
+                        setArchetypeUnlocked(false);
+                      }}
+                      className="h-9 rounded-lg border border-hairline bg-white px-3.5 text-xs font-medium text-muted hover:text-ink"
+                    >
+                      {t.nav.cancel}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleConfirmArchetype}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-rail px-4 text-xs font-medium text-white hover:bg-rail-hover"
+                    >
+                      <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t.brandDna.lockArchetype}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Clean, Spacious Voice Sliders (Zero Button-Row Clutter) */}
+            <div className="rounded-xl border border-hairline bg-white p-6 shadow-[0_1px_2px_rgba(24,24,27,0.03)]">
+              <div className="mb-5">
+                <h2 className="text-[15px] font-semibold text-ink">
+                  {t.brandDna.slidersTitle}
+                </h2>
+                <p className="mt-0.5 text-xs text-muted">
+                  {t.brandDna.slidersSub}
+                </p>
+              </div>
+
+              <div className="space-y-6">
+                {VOICE_SLIDERS.map((slider) => {
+                  const value = activeBrand.voiceDimensions[slider.key];
+                  const inputId = `voice-slider-${slider.key}`;
+                  return (
+                    <div key={slider.key} className="space-y-2.5">
+                      <div className="flex items-center justify-between text-sm">
+                        <label htmlFor={inputId} className="font-medium text-ink">
+                          {slider.leftLabel}{" "}
+                          <span className="text-muted" aria-hidden="true">
+                            ↔
+                          </span>{" "}
+                          {slider.rightLabel}
+                        </label>
+                        <span className="font-mono text-xs font-semibold text-rail-ink">
+                          {value} / 5
+                        </span>
+                      </div>
+
+                      <input
+                        id={inputId}
+                        type="range"
+                        min={1}
+                        max={5}
+                        step={1}
+                        value={value}
+                        onChange={(e) =>
+                          handleSliderChange(slider.key, Number(e.target.value))
+                        }
+                        className="brand-slider"
+                      />
+
+                      <div className="flex items-center justify-between text-xs text-muted">
+                        <span>{slider.leftLabel}</span>
+                        <span>{slider.rightLabel}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Clean, Airy Instant Live Preview */}
+          <div className="space-y-4 lg:col-span-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-[15px] font-semibold text-ink">
+                  {t.brandDna.livePreviewTitle}
+                </h2>
+                <p className="text-xs text-muted">
+                  {t.brandDna.livePreviewSub}
+                </p>
+              </div>
+              {activeBrand.primaryLanguage === "both" && (
+                <div
+                  role="group"
+                  aria-label="Preview copy language"
+                  className="inline-flex rounded-lg bg-segment p-0.5"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setPreviewLang("id")}
+                    aria-pressed={previewLang === "id"}
+                    className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                      previewLang === "id"
+                        ? "bg-white text-ink shadow-sm"
+                        : "text-muted hover:text-ink"
+                    }`}
+                  >
+                    ID
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewLang("en")}
+                    aria-pressed={previewLang === "en"}
+                    className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                      previewLang === "en"
+                        ? "bg-white text-ink shadow-sm"
+                        : "text-muted hover:text-ink"
+                    }`}
+                  >
+                    EN
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-4">
+              {previewCards.map((card) => {
+                const isCopied = copiedCardId === card.id;
+                return (
+                  <article
+                    key={card.id}
+                    className="rounded-xl border border-hairline bg-white p-5 shadow-[0_1px_2px_rgba(24,24,27,0.03)]"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-muted">
+                        {card.category}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleCopyPreviewCard(
+                            card.id,
+                            `${card.headline}\n${card.body}`
+                          )
+                        }
+                        aria-label={`Copy ${card.category} sample`}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted transition hover:bg-subtle hover:text-ink"
+                      >
+                        {isCopied ? (
+                          <>
+                            <Check
+                              className="h-3.5 w-3.5 text-emerald-700"
+                              aria-hidden="true"
+                            />
+                            {t.brandDna.copied}
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                            {t.brandDna.copy}
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <h3 className="mt-2.5 text-[15px] font-semibold leading-snug text-ink">
+                      {card.headline}
+                    </h3>
+                    <p className="mt-1.5 text-[14px] leading-relaxed text-muted">
+                      {card.body}
+                    </p>
+                  </article>
+                );
+              })}
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <Link
+                href="/glossary"
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-medium text-rail-ink transition hover:bg-rail-soft"
+              >
+                {t.brandDna.nextGlossary}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: VOICE PILLARS (Dedicated Full-Width View) */}
+      {activeTab === "pillars" && (
+        <div role="tabpanel" className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-white p-5">
+            <div>
+              <h2 className="text-[15px] font-semibold text-ink">
+                {t.brandDna.pillarsHeader}
+              </h2>
+              <p className="mt-0.5 text-xs text-muted">
+                {t.brandDna.pillarsSub(activeBrand.name)}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleOpenAddPillar}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline bg-white px-3.5 text-[13px] font-medium text-ink transition hover:bg-subtle"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {t.brandDna.addPillar}
+              </button>
+              <button
+                type="button"
+                onClick={handleGeneratePillars}
+                disabled={isGenerating}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-rail px-4 text-[13px] font-medium text-white transition hover:bg-rail-hover disabled:opacity-60"
+              >
+                {isGenerating ? (
+                  <Loader2
+                    className="h-4 w-4 animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Wand2 className="h-4 w-4" aria-hidden="true" />
+                )}
+                {isGenerating
+                  ? t.brandDna.generating
+                  : t.brandDna.generateGemini}
+              </button>
+            </div>
+          </div>
+
+          {apiError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-900"
+            >
+              <p className="font-medium">{apiError}</p>
+              {missingKeyError && (
+                <button
+                  type="button"
+                  onClick={openApiKeyModal}
+                  className="mt-2.5 inline-flex h-9 items-center gap-1.5 rounded-lg bg-red-800 px-3.5 text-xs font-medium text-white hover:bg-red-900"
+                >
+                  <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                  Set Gemini API Key
+                </button>
+              )}
+            </div>
+          )}
+
+          {activeBrand.voicePillars.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-control bg-white p-12 text-center">
+              <p className="text-sm font-semibold text-ink">
+                No voice pillars yet
+              </p>
+              <p className="mt-1 text-xs text-muted">
+                Click &ldquo;Add pillar&rdquo; or &ldquo;Generate with
+                Gemini&rdquo; to create On-Brand vs Off-Brand guidelines.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {activeBrand.voicePillars.map((pillar, index) => {
+                const isEditing = editingPillarId === pillar.id;
+                return (
+                  <div
+                    key={pillar.id}
+                    className="rounded-xl border border-hairline bg-white p-6 shadow-[0_1px_2px_rgba(24,24,27,0.03)]"
+                  >
+                    {isEditing && draftPillar ? (
+                      <div className="space-y-4">
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <div>
+                            <label
+                              htmlFor={`pillar-title-${pillar.id}`}
+                              className="mb-1 block text-xs font-medium text-muted"
+                            >
+                              Pillar title
+                            </label>
+                            <input
+                              id={`pillar-title-${pillar.id}`}
+                              type="text"
+                              value={draftPillar.title}
+                              onChange={(e) =>
+                                setDraftPillar({
+                                  ...draftPillar,
+                                  title: e.target.value,
+                                })
+                              }
+                              className="h-10 w-full rounded-lg border border-control px-3 text-sm font-semibold text-ink focus:border-rail"
+                            />
+                          </div>
+                          <div>
+                            <label
+                              htmlFor={`pillar-desc-${pillar.id}`}
+                              className="mb-1 block text-xs font-medium text-muted"
+                            >
+                              Description
+                            </label>
+                            <input
+                              id={`pillar-desc-${pillar.id}`}
+                              type="text"
+                              value={draftPillar.description}
+                              onChange={(e) =>
+                                setDraftPillar({
+                                  ...draftPillar,
+                                  description: e.target.value,
+                                })
+                              }
+                              className="h-10 w-full rounded-lg border border-control px-3 text-sm text-ink focus:border-rail"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <div>
+                            <label
+                              htmlFor={`pillar-on-${pillar.id}`}
+                              className="mb-1 block text-xs font-semibold text-emerald-800"
+                            >
+                              On-Brand (Do)
+                            </label>
+                            <textarea
+                              id={`pillar-on-${pillar.id}`}
+                              rows={3}
+                              value={draftPillar.onBrandExample}
+                              onChange={(e) =>
+                                setDraftPillar({
+                                  ...draftPillar,
+                                  onBrandExample: e.target.value,
+                                })
+                              }
+                              className="w-full rounded-lg border border-emerald-300 bg-emerald-50/40 px-3 py-2 text-sm text-ink focus:border-emerald-700"
+                            />
+                          </div>
+                          <div>
+                            <label
+                              htmlFor={`pillar-off-${pillar.id}`}
+                              className="mb-1 block text-xs font-semibold text-red-800"
+                            >
+                              Off-Brand (Don&apos;t)
+                            </label>
+                            <textarea
+                              id={`pillar-off-${pillar.id}`}
+                              rows={3}
+                              value={draftPillar.offBrandExample}
+                              onChange={(e) =>
+                                setDraftPillar({
+                                  ...draftPillar,
+                                  offBrandExample: e.target.value,
+                                })
+                              }
+                              className="w-full rounded-lg border border-red-300 bg-red-50/40 px-3 py-2 text-sm text-ink focus:border-red-700"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="flex justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingPillarId(null);
+                              setDraftPillar(null);
+                            }}
+                            className="h-9 rounded-lg border border-hairline px-3.5 text-xs font-medium text-ink hover:bg-subtle"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={saveEditingPillar}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-rail px-4 text-xs font-medium text-white hover:bg-rail-hover"
+                          >
+                            <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                            Save
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        <div className="flex items-start justify-between gap-4">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-xs text-rail-ink">
+                                0{index + 1}
+                              </span>
+                              <h3 className="text-base font-semibold text-ink">
+                                {pillar.title}
+                              </h3>
+                            </div>
+                            <p className="mt-1 text-sm text-muted">
+                              {pillar.description}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => startEditingPillar(pillar)}
+                              aria-label={`Edit ${pillar.title}`}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-subtle hover:text-ink"
+                            >
+                              <Edit3 className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeletePillar(pillar.id)}
+                              aria-label={`Delete ${pillar.title}`}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-red-50 hover:text-red-700"
+                            >
+                              <Trash2 className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <div className="rounded-xl bg-emerald-50/50 p-4">
+                            <div className="text-xs font-semibold text-emerald-800">
+                              Do (On-Brand)
+                            </div>
+                            <p className="mt-1.5 text-sm leading-relaxed text-ink">
+                              &ldquo;{pillar.onBrandExample}&rdquo;
+                            </p>
+                          </div>
+                          <div className="rounded-xl bg-red-50/50 p-4">
+                            <div className="text-xs font-semibold text-red-800">
+                              Don&apos;t (Off-Brand)
+                            </div>
+                            <p className="mt-1.5 text-sm leading-relaxed text-muted">
+                              &ldquo;{pillar.offBrandExample}&rdquo;
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 3: BRAND PROFILE (Dedicated Calm Settings Form) */}
+      {activeTab === "profile" && (
+        <div
+          role="tabpanel"
+          className="max-w-3xl rounded-xl border border-hairline bg-white p-6 shadow-[0_1px_2px_rgba(24,24,27,0.03)]"
+        >
+          <div className="mb-5">
+            <h2 className="text-[15px] font-semibold text-ink">
+              {t.brandDna.profileTitle}
+            </h2>
+            <p className="mt-0.5 text-xs text-muted">
+              {t.brandDna.profileSub}
+            </p>
+          </div>
+
+          <div className="space-y-5">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="brand-name-input"
+                  className="mb-1.5 block text-xs font-medium text-muted"
+                >
+                  {t.brandDna.brandName}
+                </label>
+                <input
+                  id="brand-name-input"
+                  type="text"
+                  value={activeBrand.name}
+                  onChange={(e) => updateActiveBrand({ name: e.target.value })}
+                  placeholder="Nama brand"
+                  className="h-10 w-full rounded-lg border border-control bg-white px-3.5 text-sm text-ink focus:border-rail"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="brand-lang-select"
+                  className="mb-1.5 block text-xs font-medium text-muted"
+                >
+                  {t.brandDna.outputLanguage}
+                </label>
+                <LanguageSelect
+                  id="brand-lang-select"
+                  value={activeBrand.primaryLanguage}
+                  onChange={(val) =>
+                    updateActiveBrand({ primaryLanguage: val })
+                  }
+                  menuHeader={t.brandDna.outputLanguage}
+                  options={[
+                    { value: "id", label: t.brandDna.langIndonesian },
+                    { value: "en", label: t.brandDna.langEnglish },
+                    { value: "both", label: t.brandDna.langBoth },
+                  ]}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="brand-desc-input"
+                className="mb-1.5 block text-xs font-medium text-muted"
+              >
+                {t.brandDna.businessDesc}
+              </label>
+              <textarea
+                id="brand-desc-input"
+                rows={4}
+                value={activeBrand.description}
+                onChange={(e) =>
+                  updateActiveBrand({ description: e.target.value })
+                }
+                placeholder="Jelaskan produk utama dan nilai jual brand..."
+                className="w-full rounded-lg border border-control bg-white px-3.5 py-2.5 text-sm leading-relaxed text-ink focus:border-rail"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="brand-audience-input"
+                className="mb-1.5 block text-xs font-medium text-muted"
+              >
+                {t.brandDna.targetAudience}
+              </label>
+              <input
+                id="brand-audience-input"
+                type="text"
+                value={activeBrand.targetAudience}
+                onChange={(e) =>
+                  updateActiveBrand({ targetAudience: e.target.value })
+                }
+                placeholder="Siapa audiens utama yang Anda sapa?"
+                className="h-10 w-full rounded-lg border border-control bg-white px-3.5 text-sm text-ink focus:border-rail"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Pillar Modal */}
+      {addPillarOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="add-pillar-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setAddPillarOpen(false);
+          }}
+        >
+          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-hairline bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-hairline px-6 py-4">
+              <div>
+                <h2
+                  id="add-pillar-modal-title"
+                  className="text-base font-semibold text-ink"
+                >
+                  Add voice pillar
+                </h2>
+                <p className="text-xs text-muted">
+                  Define an On-Brand (Do) and Off-Brand (Don&apos;t) example for{" "}
+                  {activeBrand.name}.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAddPillarOpen(false)}
+                aria-label="Close modal"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-subtle hover:text-ink"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitNewPillar} className="space-y-4 p-6">
+              <div>
+                <label
+                  htmlFor="new-pillar-title"
+                  className="mb-1.5 block text-xs font-medium text-muted"
+                >
+                  Pillar title
+                </label>
+                <input
+                  id="new-pillar-title"
+                  type="text"
+                  required
+                  value={newPillarForm.title}
+                  onChange={(e) =>
+                    setNewPillarForm({ ...newPillarForm, title: e.target.value })
+                  }
+                  placeholder="e.g. Praktis & Membumi"
+                  className="h-10 w-full rounded-lg border border-control bg-white px-3.5 text-sm text-ink focus:border-rail"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="new-pillar-desc"
+                  className="mb-1.5 block text-xs font-medium text-muted"
+                >
+                  Description
+                </label>
+                <input
+                  id="new-pillar-desc"
+                  type="text"
+                  value={newPillarForm.description}
+                  onChange={(e) =>
+                    setNewPillarForm({
+                      ...newPillarForm,
+                      description: e.target.value,
+                    })
+                  }
+                  placeholder="Short rule explaining this voice trait..."
+                  className="h-10 w-full rounded-lg border border-control bg-white px-3.5 text-sm text-ink focus:border-rail"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="new-pillar-on"
+                  className="mb-1.5 block text-xs font-semibold text-emerald-800"
+                >
+                  Do (On-Brand example)
+                </label>
+                <textarea
+                  id="new-pillar-on"
+                  rows={2}
+                  value={newPillarForm.onBrandExample}
+                  onChange={(e) =>
+                    setNewPillarForm({
+                      ...newPillarForm,
+                      onBrandExample: e.target.value,
+                    })
+                  }
+                  placeholder="Write an example that matches your brand voice..."
+                  className="w-full rounded-lg border border-emerald-300 bg-emerald-50/40 px-3.5 py-2 text-sm text-ink focus:border-emerald-700"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="new-pillar-off"
+                  className="mb-1.5 block text-xs font-semibold text-red-800"
+                >
+                  Don&apos;t (Off-Brand example)
+                </label>
+                <textarea
+                  id="new-pillar-off"
+                  rows={2}
+                  value={newPillarForm.offBrandExample}
+                  onChange={(e) =>
+                    setNewPillarForm({
+                      ...newPillarForm,
+                      offBrandExample: e.target.value,
+                    })
+                  }
+                  placeholder="Write an example your team should avoid..."
+                  className="w-full rounded-lg border border-red-300 bg-red-50/40 px-3.5 py-2 text-sm text-ink focus:border-red-700"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setAddPillarOpen(false)}
+                  className="h-9 rounded-lg border border-hairline bg-white px-4 text-xs font-medium text-ink hover:bg-subtle"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-rail px-4 text-xs font-medium text-white hover:bg-rail-hover"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Save pillar
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

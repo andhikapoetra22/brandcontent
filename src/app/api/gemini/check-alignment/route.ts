@@ -1,0 +1,197 @@
+import { GoogleGenAI, Type } from "@google/genai";
+import { NextRequest, NextResponse } from "next/server";
+import { UiLanguage } from "@/lib/i18n";
+import {
+  BrandProfile,
+  CopyLanguage,
+  ForbiddenWord,
+  GlossaryTerm,
+} from "@/types/brandrail";
+
+export interface AlignmentCheckResponse {
+  alignmentScore: number;
+  verdict: "Aligned" | "Needs Tweaks" | "Off-Brand";
+  summary: string;
+  dimensionChecks: Array<{
+    dimension: string;
+    target: string;
+    observed: string;
+    status: "match" | "adjust";
+  }>;
+  issues: Array<{
+    issue: string;
+    suggestion: string;
+  }>;
+  rewrittenCopy: string;
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const headerKey = req.headers.get("x-gemini-api-key")?.trim();
+    const apiKey =
+      headerKey ||
+      process.env.GEMINI_API_KEY ||
+      process.env.NEXT_PUBLIC_GEMINI_API_KEY;
+
+    if (!apiKey) {
+      return NextResponse.json(
+        {
+          code: "MISSING_API_KEY",
+          error:
+            "Gemini API key is not configured. Add GEMINI_API_KEY in .env.local or enter your key.",
+        },
+        { status: 401 }
+      );
+    }
+
+    const body = (await req.json()) as {
+      brand?: BrandProfile;
+      copy?: string;
+      context?: string;
+      glossaryTerms?: GlossaryTerm[];
+      forbiddenWords?: ForbiddenWord[];
+      uiLanguage?: UiLanguage;
+      targetLanguage?: CopyLanguage;
+    };
+
+    if (!body?.brand || !body?.copy?.trim()) {
+      return NextResponse.json(
+        { error: "Brand profile and draft copy are required." },
+        { status: 400 }
+      );
+    }
+
+    const { brand, copy, context, glossaryTerms = [], forbiddenWords = [] } = body;
+    const feedbackLang =
+      body.uiLanguage === "id" ? "Bahasa Indonesia" : "English";
+    const resolvedCopyLang: CopyLanguage =
+      body.targetLanguage ?? (brand.primaryLanguage === "en" ? "en" : "id");
+    const rewriteLang =
+      resolvedCopyLang === "id"
+        ? "natural, modern Bahasa Indonesia"
+        : "natural, modern English";
+
+    const pillarsBlock =
+      brand.voicePillars.length > 0
+        ? brand.voicePillars
+            .map(
+              (p, i) =>
+                `${i + 1}. ${p.title}: ${p.description}\n   - On-Brand: "${p.onBrandExample}"\n   - Off-Brand: "${p.offBrandExample}"`
+            )
+            .join("\n")
+        : "No pillars configured.";
+
+    const glossaryBlock =
+      glossaryTerms.length > 0
+        ? glossaryTerms
+            .map(
+              (g) =>
+                `- Prefer "${g.preferredTerm}" instead of "${g.avoidedTerm}"`
+            )
+            .join("\n")
+        : "None.";
+
+    const forbiddenBlock =
+      forbiddenWords.length > 0
+        ? forbiddenWords.map((f) => `- "${f.term}"`).join("\n")
+        : "None.";
+
+    const systemInstruction = [
+      `You are a strict Brand Voice & Editorial Auditor for "${brand.name}".`,
+      `Business: ${brand.description}`,
+      `Target Audience: ${brand.targetAudience}`,
+      `Voice Dimensions (1-5 scale):`,
+      `- Formal (1) vs Casual (5): ${brand.voiceDimensions.formality}/5`,
+      `- Serious (1) vs Playful (5): ${brand.voiceDimensions.humor}/5`,
+      `- Calm/Objective (1) vs Enthusiastic (5): ${brand.voiceDimensions.enthusiasm}/5`,
+      `- Respectful/Serving (1) vs Direct/Assertive (5): ${brand.voiceDimensions.directness}/5`,
+      `Voice Pillars:\n${pillarsBlock}`,
+      `Preferred Terminology:\n${glossaryBlock}`,
+      `Forbidden Words (NEVER use in rewrite):\n${forbiddenBlock}`,
+      `Instructions:`,
+      `- Evaluate how closely the submitted copy matches the brand's voice dimensions, pillars, and guardrails.`,
+      `- Write "summary", "dimensionChecks", and "issues" in ${feedbackLang}.`,
+      `- Write "rewrittenCopy" in ${rewriteLang}, preserving the core message while making it 100% aligned with the Brand DNA and completely free of forbidden words or avoided terms.`,
+      `- Score honestly from 0 to 100. Verdict must be "Aligned" (>=80), "Needs Tweaks" (55-79), or "Off-Brand" (<55).`,
+    ].join("\n\n");
+
+    const prompt = [
+      context?.trim() ? `Channel / Context: ${context.trim()}` : null,
+      `Submitted Draft Copy:\n"""\n${copy.trim()}\n"""`,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+
+    const model = process.env.GEMINI_MODEL?.trim() || "gemini-4-hydrogen";
+
+    const ai = new GoogleGenAI({ apiKey });
+    const response = await ai.models.generateContent({
+      model,
+      contents: prompt,
+      config: {
+        systemInstruction,
+        temperature: 0.3,
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            alignmentScore: { type: Type.INTEGER },
+            verdict: {
+              type: Type.STRING,
+              enum: ["Aligned", "Needs Tweaks", "Off-Brand"],
+            },
+            summary: { type: Type.STRING },
+            dimensionChecks: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  dimension: { type: Type.STRING },
+                  target: { type: Type.STRING },
+                  observed: { type: Type.STRING },
+                  status: { type: Type.STRING, enum: ["match", "adjust"] },
+                },
+                required: ["dimension", "target", "observed", "status"],
+              },
+            },
+            issues: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  issue: { type: Type.STRING },
+                  suggestion: { type: Type.STRING },
+                },
+                required: ["issue", "suggestion"],
+              },
+            },
+            rewrittenCopy: { type: Type.STRING },
+          },
+          required: [
+            "alignmentScore",
+            "verdict",
+            "summary",
+            "dimensionChecks",
+            "issues",
+            "rewrittenCopy",
+          ],
+        },
+      },
+    });
+
+    const rawText = response.text;
+    if (!rawText) {
+      throw new Error("Empty response from Gemini API.");
+    }
+
+    const parsed = JSON.parse(rawText) as AlignmentCheckResponse;
+    return NextResponse.json({ audit: parsed });
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Failed to call Gemini API.";
+    return NextResponse.json(
+      { code: "GEMINI_ERROR", error: message },
+      { status: 500 }
+    );
+  }
+}
