@@ -179,6 +179,49 @@ export interface UiDictionary {
     deleteItem: string;
     close: string;
   };
+  landing: {
+    navFeatures: string;
+    navWorkflow: string;
+    navPricing: string;
+    signIn: string;
+    tryGuest: string;
+    openWorkspace: string;
+    heroTag: string;
+    heroTitle: string;
+    heroSubtitle: string;
+    heroPrimaryCta: string;
+    heroSecondaryCta: string;
+    heroFootnote: string;
+    workflowHeading: string;
+    workflowSub: string;
+    pricingHeading: string;
+    pricingSub: string;
+    freeTitle: string;
+    freePrice: string;
+    freeDesc: string;
+    freeCta: string;
+    proTitle: string;
+    proPrice: string;
+    proDesc: string;
+    proCta: string;
+    footerNote: string;
+  };
+  login: {
+    backHome: string;
+    title: string;
+    subtitle: string;
+    guestBadge: string;
+    guestTitle: string;
+    guestDesc: string;
+    guestBtn: string;
+    divider: string;
+    emailLabel: string;
+    emailPlaceholder: string;
+    passwordLabel: string;
+    passwordPlaceholder: string;
+    signInBtn: string;
+    footerHint: string;
+  };
 }
 
 export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
@@ -384,6 +427,51 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       copyText: "Copy text",
       deleteItem: "Delete",
       close: "Close",
+    },
+    landing: {
+      navFeatures: "Features",
+      navWorkflow: "How it works",
+      navPricing: "Pricing",
+      signIn: "Sign in",
+      tryGuest: "Try as Guest",
+      openWorkspace: "Open Workspace",
+      heroTag: "Brand Voice Guardrails & Content Studio",
+      heroTitle: "Keep every piece of copy strictly on-brand.",
+      heroSubtitle:
+        "Define your Brand DNA once, enforce approved terminology and forbidden words automatically, check existing drafts, and schedule publish-ready content in Indonesian or English.",
+      heroPrimaryCta: "Try as Guest",
+      heroSecondaryCta: "Sign in",
+      heroFootnote: "Instant workspace access. No credit card or sign-up required.",
+      workflowHeading: "One calm workspace from voice rules to publish calendar",
+      workflowSub:
+        "Built for agencies, freelance copywriters, and growing brand teams.",
+      pricingHeading: "Simple, transparent pricing",
+      pricingSub: "Start exploring immediately as a guest, upgrade when your team grows.",
+      freeTitle: "Free",
+      freePrice: "$0",
+      freeDesc: "For solo founders and freelancers calibrating their first brand.",
+      freeCta: "Try Free as Guest",
+      proTitle: "Pro",
+      proPrice: "$19 / mo",
+      proDesc: "For agencies and brand teams managing multiple clients and channels.",
+      proCta: "Start with Pro",
+      footerNote: "Editorial brand voice guardrails for modern teams.",
+    },
+    login: {
+      backHome: "Back to home",
+      title: "Sign in to BrandRail",
+      subtitle: "Jump straight in as a guest to explore the full workspace, or sign in with your email.",
+      guestBadge: "Recommended to try first",
+      guestTitle: "Continue as Guest",
+      guestDesc: "Explore Brand DNA, Glossary, Copy Checker, Content Studio, and Copy Calendar instantly with pre-loaded workspace data.",
+      guestBtn: "Enter workspace as Guest",
+      divider: "or sign in with email",
+      emailLabel: "Work email",
+      emailPlaceholder: "you@agency.com",
+      passwordLabel: "Password",
+      passwordPlaceholder: "Enter your password",
+      signInBtn: "Sign in",
+      footerHint: "You can switch from Guest to a full account anytime.",
     },
   },
   id: {
@@ -591,6 +679,51 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       copyText: "Salin teks",
       deleteItem: "Hapus",
       close: "Tutup",
+    },
+    landing: {
+      navFeatures: "Fitur",
+      navWorkflow: "Cara kerja",
+      navPricing: "Harga",
+      signIn: "Masuk",
+      tryGuest: "Coba sebagai Tamu",
+      openWorkspace: "Buka Workspace",
+      heroTag: "Guardrail Nada Brand & Studio Konten",
+      heroTitle: "Pastikan setiap copy selalu selaras dengan karakter brand Anda.",
+      heroSubtitle:
+        "Atur Brand DNA sekali, terapkan istilah resmi dan daftar kata terlarang secara otomatis, audit draf yang ada, lalu jadwalkan konten siap tayang dalam Bahasa Indonesia maupun Inggris.",
+      heroPrimaryCta: "Coba sebagai Tamu",
+      heroSecondaryCta: "Masuk",
+      heroFootnote: "Akses workspace instan. Tanpa kartu kredit atau pendaftaran.",
+      workflowHeading: "Satu workspace rapi dari panduan suara hingga kalender tayang",
+      workflowSub:
+        "Dirancang untuk agensi, copywriter lepas, dan tim brand modern.",
+      pricingHeading: "Harga sederhana dan transparan",
+      pricingSub: "Coba langsung sebagai tamu, upgrade saat tim dan klien Anda bertambah.",
+      freeTitle: "Gratis",
+      freePrice: "Rp 0",
+      freeDesc: "Untuk founder dan freelancer yang mengelola brand pertama mereka.",
+      freeCta: "Coba Gratis sebagai Tamu",
+      proTitle: "Pro",
+      proPrice: "Rp 299rb / bln",
+      proDesc: "Untuk agensi dan tim brand yang menangani banyak klien dan kanal.",
+      proCta: "Mulai paket Pro",
+      footerNote: "Guardrail nada suara editorial untuk tim brand modern.",
+    },
+    login: {
+      backHome: "Kembali ke beranda",
+      title: "Masuk ke BrandRail",
+      subtitle: "Langsung coba semua fitur sebagai tamu, atau masuk menggunakan email Anda.",
+      guestBadge: "Disarankan untuk mencoba",
+      guestTitle: "Lanjut sebagai Tamu",
+      guestDesc: "Coba Brand DNA, Glosarium, Cek Kesesuaian, Studio Konten, dan Kalender Copy secara instan tanpa perlu daftar akun.",
+      guestBtn: "Masuk sebagai Tamu",
+      divider: "atau masuk dengan email",
+      emailLabel: "Email kerja",
+      emailPlaceholder: "nama@agensi.com",
+      passwordLabel: "Kata sandi",
+      passwordPlaceholder: "Masukkan kata sandi",
+      signInBtn: "Masuk",
+      footerHint: "Anda dapat beralih dari mode Tamu ke akun penuh kapan saja.",
     },
   },
 };

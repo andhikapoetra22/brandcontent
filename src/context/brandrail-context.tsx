@@ -26,6 +26,13 @@ import {
 
 const API_KEY_STORAGE_KEY = "brandrail:gemini_api_key";
 const UI_LANG_STORAGE_KEY = "brandrail:ui_language";
+const AUTH_SESSION_STORAGE_KEY = "brandrail:auth_session";
+
+export interface AuthSession {
+  mode: "guest" | "user";
+  name: string;
+  email?: string;
+}
 
 export type UpgradeReason =
   | "brand_limit"
@@ -51,6 +58,11 @@ interface BrandRailContextValue {
   uiLanguage: UiLanguage;
   setUiLanguage: (lang: UiLanguage) => void;
   t: UiDictionary;
+  // Auth session (Guest / Email)
+  authSession: AuthSession | null;
+  loginAsGuest: () => void;
+  loginWithEmail: (email: string, name?: string) => void;
+  logout: () => void;
   // API Key status
   geminiApiKey: string;
   hasServerEnvKey: boolean;
@@ -136,6 +148,7 @@ export function BrandRailProvider({
   const [geminiApiKey, setGeminiApiKeyState] = useState("");
   const [hasServerEnvKey, setHasServerEnvKey] = useState(false);
   const [uiLanguage, setUiLanguageState] = useState<UiLanguage>("en");
+  const [authSession, setAuthSession] = useState<AuthSession | null>(null);
 
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [upgradeReason, setUpgradeReason] = useState<UpgradeReason>("general");
@@ -157,6 +170,17 @@ export function BrandRailProvider({
       const savedLang = window.localStorage.getItem(UI_LANG_STORAGE_KEY);
       if (savedLang === "id" || savedLang === "en") {
         setUiLanguageState(savedLang);
+      }
+      const savedAuth = window.localStorage.getItem(AUTH_SESSION_STORAGE_KEY);
+      if (savedAuth) {
+        try {
+          const parsed = JSON.parse(savedAuth) as AuthSession;
+          if (parsed && (parsed.mode === "guest" || parsed.mode === "user")) {
+            setAuthSession(parsed);
+          }
+        } catch {
+          // Ignore malformed session
+        }
       }
     }
 
@@ -196,6 +220,42 @@ export function BrandRailProvider({
   }, []);
 
   const t = useMemo(() => DICTIONARIES[uiLanguage], [uiLanguage]);
+
+  const loginAsGuest = useCallback(() => {
+    const session: AuthSession = { mode: "guest", name: "Guest" };
+    setAuthSession(session);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(
+        AUTH_SESSION_STORAGE_KEY,
+        JSON.stringify(session)
+      );
+    }
+  }, []);
+
+  const loginWithEmail = useCallback((email: string, name?: string) => {
+    const cleanEmail = email.trim();
+    const displayName =
+      name?.trim() || cleanEmail.split("@")[0] || "Workspace User";
+    const session: AuthSession = {
+      mode: "user",
+      name: displayName,
+      email: cleanEmail,
+    };
+    setAuthSession(session);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(
+        AUTH_SESSION_STORAGE_KEY,
+        JSON.stringify(session)
+      );
+    }
+  }, []);
+
+  const logout = useCallback(() => {
+    setAuthSession(null);
+    if (typeof window !== "undefined") {
+      window.localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+    }
+  }, []);
 
   const setGeminiApiKey = useCallback((key: string) => {
     const trimmed = key.trim();
@@ -573,6 +633,10 @@ export function BrandRailProvider({
     uiLanguage,
     setUiLanguage,
     t,
+    authSession,
+    loginAsGuest,
+    loginWithEmail,
+    logout,
     geminiApiKey,
     hasServerEnvKey,
     hasConfiguredKey: hasServerEnvKey || Boolean(geminiApiKey),

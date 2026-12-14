@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { PanelLeft, Search, X } from "lucide-react";
+import { LogOut, PanelLeft, Search, X } from "lucide-react";
 import { useBrandRail } from "@/context/brandrail-context";
 import { NewBrandModal } from "@/components/modals/new-brand-modal";
 import { UpgradeModal } from "@/components/modals/upgrade-modal";
@@ -29,7 +29,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     uiLanguage,
     setUiLanguage,
     t,
+    authSession,
+    logout,
   } = useBrandRail();
+
+  const isPublicPage = pathname === "/" || pathname.startsWith("/login");
 
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const searchBoxRef = useRef<HTMLDivElement>(null);
@@ -133,7 +137,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   const currentSection =
-    pathname === "/"
+    pathname === "/overview"
       ? t.nav.overview
       : pathname.startsWith("/glossary")
       ? t.nav.glossary
@@ -150,6 +154,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? "")
     .join("");
+
+  if (isPublicPage) {
+    return <>{children}</>;
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
@@ -181,7 +189,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
 
           <Link
-            href="/"
+            href="/overview"
             className="flex shrink-0 items-center gap-2.5 rounded-lg px-1 py-1"
           >
             <BrandMark className="h-6 w-6" />
@@ -309,6 +317,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             {brandInitials}
           </span>
+
+          <button
+            type="button"
+            onClick={() => {
+              logout();
+              router.push("/login");
+            }}
+            title={
+              authSession?.mode === "user"
+                ? `Sign out (${authSession.email ?? authSession.name})`
+                : "Guest session: Sign in or switch account"
+            }
+            aria-label="Sign out"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline bg-white px-2.5 text-xs font-medium text-muted transition hover:bg-subtle hover:text-ink"
+          >
+            <span className="hidden sm:inline">
+              {authSession?.mode === "user" ? authSession.name : "Guest"}
+            </span>
+            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
         </div>
       </header>
 

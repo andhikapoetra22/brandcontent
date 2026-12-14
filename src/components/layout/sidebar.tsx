@@ -106,18 +106,18 @@ export function Sidebar({
       <div className="flex-1 overflow-y-auto px-3 py-4">
         <div className="mb-4">
           <Link
-            href="/"
+            href="/overview"
             onClick={onNavigate}
-            aria-current={pathname === "/" ? "page" : undefined}
+            aria-current={pathname === "/overview" ? "page" : undefined}
             className={`flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] transition ${
-              pathname === "/"
+              pathname === "/overview"
                 ? "bg-white font-semibold text-ink shadow-[0_1px_3px_rgba(24,24,27,0.06)] ring-1 ring-hairline"
                 : "font-medium text-muted hover:bg-white/60 hover:text-ink"
             }`}
           >
             <span
               className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                pathname === "/"
+                pathname === "/overview"
                   ? "bg-rail-soft text-rail"
                   : "bg-segment/70 text-muted"
               }`}

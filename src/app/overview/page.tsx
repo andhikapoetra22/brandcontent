@@ -1,0 +1,374 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  BookOpenCheck,
+  Dna,
+  FileText,
+  PenLine,
+  ShieldCheck,
+} from "lucide-react";
+import { useBrandRail } from "@/context/brandrail-context";
+import { BRAND_ARCHETYPES } from "@/lib/voice-matrix";
+import { FREE_TIER_LIMITS } from "@/types/brandrail";
+
+export default function OverviewPage() {
+  const {
+    state,
+    activeBrand,
+    brandGlossaryTerms,
+    brandKeyMessages,
+    brandForbiddenWords,
+    brandHistory,
+    totalRulesCount,
+    remainingGenerations,
+    t,
+  } = useBrandRail();
+
+  const isPro = state.plan === "pro";
+  const activeArchetype = BRAND_ARCHETYPES.find(
+    (a) => a.id === activeBrand.archetypeId
+  );
+
+  return (
+    <div className="space-y-8">
+      {/* Calm Editorial Welcome Header */}
+      <section className="flex flex-col gap-5 rounded-xl border border-hairline bg-white p-6 shadow-[0_1px_2px_rgba(24,24,27,0.03)] sm:flex-row sm:items-center sm:justify-between">
+        <div className="max-w-2xl space-y-1.5">
+          {activeArchetype && (
+            <span className="inline-block rounded-full bg-subtle px-2.5 py-0.5 text-xs font-medium text-muted">
+              {activeArchetype.name}
+            </span>
+          )}
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">
+            {activeBrand.name}
+          </h1>
+          <p className="text-sm leading-relaxed text-muted">
+            {activeBrand.description}
+          </p>
+        </div>
+
+        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+          <Link
+            href="/checker"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-hairline bg-white px-4 text-[13.5px] font-medium text-ink transition hover:bg-subtle"
+          >
+            <ShieldCheck className="h-4 w-4 text-rail" aria-hidden="true" />
+            {t.overview.checkCopy}
+          </Link>
+          <Link
+            href="/studio"
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-rail px-4 text-[13.5px] font-medium text-white transition hover:bg-rail-hover"
+          >
+            <PenLine className="h-4 w-4" aria-hidden="true" />
+            {t.overview.draftContent}
+          </Link>
+        </div>
+      </section>
+
+      {/* Guided 4-Step Workflow Overview */}
+      <section aria-label="Brand workflow steps" className="space-y-3.5">
+        <div>
+          <h2 className="text-base font-semibold text-ink">
+            {t.overview.workflowTitle}
+          </h2>
+          <p className="text-xs text-muted">
+            {t.overview.workflowSubtitle}
+          </p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Link
+            href="/brand-dna"
+            className="group flex flex-col justify-between rounded-xl border border-hairline bg-white p-5 shadow-[0_1px_2px_rgba(24,24,27,0.03)] transition hover:border-rail"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-rail-soft text-rail">
+                  <Dna className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className="font-mono text-xs text-muted">
+                  {t.overview.step(1)}
+                </span>
+              </div>
+              <div>
+                <h3 className="text-[15px] font-semibold text-ink group-hover:text-rail-ink">
+                  {t.nav.brandDna}
+                </h3>
+                <p className="mt-1 text-[13px] leading-relaxed text-muted">
+                  {t.overview.dnaDesc}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-center justify-between border-t border-hairline pt-3.5 text-xs">
+              <span className="font-medium text-muted">
+                {t.overview.dnaCount(activeBrand.voicePillars.length)}
+              </span>
+              <span className="inline-flex items-center gap-1 font-semibold text-rail-ink">
+                {t.overview.dnaCta}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+            </div>
+          </Link>
+
+          <Link
+            href="/glossary"
+            className="group flex flex-col justify-between rounded-xl border border-hairline bg-white p-5 shadow-[0_1px_2px_rgba(24,24,27,0.03)] transition hover:border-rail"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-rail-soft text-rail">
+                  <BookOpenCheck className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className="font-mono text-xs text-muted">
+                  {t.overview.step(2)}
+                </span>
+              </div>
+              <div>
+                <h3 className="text-[15px] font-semibold text-ink group-hover:text-rail-ink">
+                  {t.nav.glossary}
+                </h3>
+                <p className="mt-1 text-[13px] leading-relaxed text-muted">
+                  {t.overview.glossaryDesc}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-center justify-between border-t border-hairline pt-3.5 text-xs">
+              <span className="font-medium text-muted">
+                {isPro
+                  ? t.overview.glossaryCountPro(totalRulesCount)
+                  : t.overview.glossaryCountFree(
+                      totalRulesCount,
+                      FREE_TIER_LIMITS.maxRulesTotal
+                    )}
+              </span>
+              <span className="inline-flex items-center gap-1 font-semibold text-rail-ink">
+                {t.overview.glossaryCta}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+            </div>
+          </Link>
+
+          <Link
+            href="/checker"
+            className="group flex flex-col justify-between rounded-xl border border-hairline bg-white p-5 shadow-[0_1px_2px_rgba(24,24,27,0.03)] transition hover:border-rail"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-rail-soft text-rail">
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className="font-mono text-xs text-muted">
+                  {t.overview.step(3)}
+                </span>
+              </div>
+              <div>
+                <h3 className="text-[15px] font-semibold text-ink group-hover:text-rail-ink">
+                  {t.nav.checker}
+                </h3>
+                <p className="mt-1 text-[13px] leading-relaxed text-muted">
+                  {t.overview.checkerDesc}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-center justify-between border-t border-hairline pt-3.5 text-xs">
+              <span className="font-medium text-muted">
+                {t.overview.checkerCount}
+              </span>
+              <span className="inline-flex items-center gap-1 font-semibold text-rail-ink">
+                {t.overview.checkerCta}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+            </div>
+          </Link>
+
+          <Link
+            href="/studio"
+            className="group flex flex-col justify-between rounded-xl border border-hairline bg-white p-5 shadow-[0_1px_2px_rgba(24,24,27,0.03)] transition hover:border-rail"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-rail-soft text-rail">
+                  <PenLine className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className="font-mono text-xs text-muted">
+                  {t.overview.step(4)}
+                </span>
+              </div>
+              <div>
+                <h3 className="text-[15px] font-semibold text-ink group-hover:text-rail-ink">
+                  {t.nav.studio}
+                </h3>
+                <p className="mt-1 text-[13px] leading-relaxed text-muted">
+                  {t.overview.studioDesc}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-center justify-between border-t border-hairline pt-3.5 text-xs">
+              <span className="font-medium text-muted">
+                {isPro
+                  ? t.nav.proUnlimited
+                  : t.nav.freeLeft(remainingGenerations, state.generationsLimit)}
+              </span>
+              <span className="inline-flex items-center gap-1 font-semibold text-rail-ink">
+                {t.overview.studioCta}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+            </div>
+          </Link>
+        </div>
+      </section>
+
+      {/* Calm, Airy Snapshot Row */}
+      <section className="grid gap-6 lg:grid-cols-12">
+        {/* Left: Minimal Guardrails Summary */}
+        <div className="flex flex-col justify-between rounded-xl border border-hairline bg-white p-6 shadow-[0_1px_2px_rgba(24,24,27,0.03)] lg:col-span-7">
+          <div>
+            <div className="flex items-center justify-between">
+              <h2 className="text-[15px] font-semibold text-ink">
+                {t.overview.activeGuardrails}
+              </h2>
+              <Link
+                href="/glossary"
+                className="text-xs font-semibold text-rail-ink hover:underline"
+              >
+                {t.overview.manageRules}
+              </Link>
+            </div>
+            <p className="mt-1 text-xs text-muted">
+              {t.overview.guardrailsSub(activeBrand.name)}
+            </p>
+
+            {/* Clean 3-row summary instead of crowded lists & pill walls */}
+            <div className="mt-5 divide-y divide-hairline">
+              <div className="flex items-center justify-between gap-4 py-3.5">
+                <div>
+                  <div className="text-sm font-medium text-ink">
+                    {t.overview.preferredTerms}
+                  </div>
+                  <div className="mt-0.5 text-xs text-muted">
+                    {brandGlossaryTerms.length > 0
+                      ? `"${brandGlossaryTerms[0].preferredTerm}" / "${brandGlossaryTerms[0].avoidedTerm}"`
+                      : "-"}
+                  </div>
+                </div>
+                <span className="shrink-0 font-mono text-sm font-semibold text-ink">
+                  {brandGlossaryTerms.length}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between gap-4 py-3.5">
+                <div>
+                  <div className="text-sm font-medium text-ink">
+                    {t.overview.keyMessages}
+                  </div>
+                  <div className="mt-0.5 text-xs text-muted">
+                    {brandKeyMessages.length > 0
+                      ? `"${brandKeyMessages[0].title}"`
+                      : "-"}
+                  </div>
+                </div>
+                <span className="shrink-0 font-mono text-sm font-semibold text-ink">
+                  {brandKeyMessages.length}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between gap-4 py-3.5">
+                <div>
+                  <div className="text-sm font-medium text-ink">
+                    {t.overview.blockedPhrases}
+                  </div>
+                  <div className="mt-0.5 text-xs text-muted">
+                    {brandForbiddenWords.length > 0
+                      ? `${brandForbiddenWords
+                          .slice(0, 3)
+                          .map((f) => `"${f.term}"`)
+                          .join(", ")}${
+                          brandForbiddenWords.length > 3 ? ", ..." : ""
+                        }`
+                      : "-"}
+                  </div>
+                </div>
+                <span className="shrink-0 font-mono text-sm font-semibold text-red-700">
+                  {brandForbiddenWords.length}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Recent Drafts */}
+        <div className="rounded-xl border border-hairline bg-white p-6 shadow-[0_1px_2px_rgba(24,24,27,0.03)] lg:col-span-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[15px] font-semibold text-ink">
+              {t.overview.recentDrafts}
+            </h2>
+            <Link
+              href="/calendar"
+              className="text-xs font-semibold text-rail-ink hover:underline"
+            >
+              {t.nav.calendar}
+            </Link>
+          </div>
+          <p className="mt-1 text-xs text-muted">
+            {t.overview.recentDraftsSub}
+          </p>
+
+          {brandHistory.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-10 text-center">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-subtle text-muted">
+                <FileText className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <p className="mt-3 text-sm font-medium text-ink">
+                {t.overview.noDraftsTitle}
+              </p>
+              <p className="mt-1 max-w-xs text-xs leading-relaxed text-muted">
+                {t.overview.noDraftsDesc}
+              </p>
+              <Link
+                href="/studio"
+                className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-rail px-3.5 text-xs font-medium text-white hover:bg-rail-hover"
+              >
+                {t.overview.startFirstDraft}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          ) : (
+            <div className="mt-4 divide-y divide-hairline">
+              {brandHistory.slice(0, 4).map((draft) => (
+                <Link
+                  key={draft.id}
+                  href="/studio"
+                  className="flex items-center justify-between gap-3 py-3 transition hover:text-rail-ink"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate text-[13.5px] font-medium text-ink">
+                      {draft.payload.title}
+                    </div>
+                    <div className="mt-0.5 text-xs text-muted">
+                      {draft.format === "video_script"
+                        ? "Video script"
+                        : draft.format === "carousel"
+                        ? "Carousel"
+                        : "Single post"}
+                    </div>
+                  </div>
+                  <ArrowRight
+                    className="h-4 w-4 shrink-0 text-muted"
+                    aria-hidden="true"
+                  />
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
