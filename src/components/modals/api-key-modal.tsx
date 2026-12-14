@@ -83,7 +83,7 @@ export function ApiKeyModal() {
               htmlFor="gemini-api-key-input"
               className="mb-1.5 block text-xs font-medium text-ink"
             >
-              Gemini API Key (<code className="font-mono">gemini-4-hydrogen</code>)
+              Gemini API Key (<code className="font-mono">gemini-3.6-flash</code>)
             </label>
             <input
               id="gemini-api-key-input"

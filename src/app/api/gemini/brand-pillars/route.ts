@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
     const ai = new GoogleGenAI({ apiKey });
     const prompt = buildBrandPillarsPrompt(body.brand);
 
-    const model = process.env.GEMINI_MODEL?.trim() || "gemini-4-hydrogen";
+    const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.6-flash";
 
     const response = await ai.models.generateContent({
       model,

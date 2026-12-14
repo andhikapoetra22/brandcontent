@@ -347,7 +347,7 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       injectMessages: "Inject key messages",
       selectedCount: (n) => `${n} selected`,
       generateBtn: "Generate content",
-      generatingBtn: "Generating with Gemini 4 Hydrogen...",
+      generatingBtn: "Generating with Gemini 3.6 Flash...",
       inspectPrompt: "Inspect compiled system prompt",
       emptyTitle: "Ready to draft on-brand copy",
       emptyDesc:
@@ -554,7 +554,7 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       injectMessages: "Sisipkan pesan kunci",
       selectedCount: (n) => `${n} dipilih`,
       generateBtn: "Buat konten",
-      generatingBtn: "Membuat dengan Gemini 4 Hydrogen...",
+      generatingBtn: "Membuat dengan Gemini 3.6 Flash...",
       inspectPrompt: "Lihat system prompt terkompilasi",
       emptyTitle: "Siap membuat copy sesuai brand",
       emptyDesc:

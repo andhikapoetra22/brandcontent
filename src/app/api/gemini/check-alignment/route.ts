@@ -122,7 +122,7 @@ export async function POST(req: NextRequest) {
       .filter(Boolean)
       .join("\n\n");
 
-    const model = process.env.GEMINI_MODEL?.trim() || "gemini-4-hydrogen";
+    const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.6-flash";
 
     const ai = new GoogleGenAI({ apiKey });
     const response = await ai.models.generateContent({
