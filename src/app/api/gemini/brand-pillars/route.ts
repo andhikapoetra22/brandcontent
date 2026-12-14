@@ -16,9 +16,9 @@ export async function POST(req: NextRequest) {
         {
           code: "MISSING_API_KEY",
           error:
-            "Gemini API key belum dikonfigurasi. Tambahkan GEMINI_API_KEY di .env.local atau masukkan API key Anda di pengaturan cepat.",
+            "AI service is temporarily unavailable. Please try again in a moment.",
         },
-        { status: 401 }
+        { status: 503 }
       );
     }
 

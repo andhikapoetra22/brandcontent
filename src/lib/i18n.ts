@@ -195,7 +195,7 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       studio: "Content Studio",
       studioHint: "Draft & guardrail scan",
       calendar: "Copy Calendar",
-      calendarHint: "Saved & scheduled copy",
+      calendarHint: "Scheduled copy",
       brands: "Brands",
       newBrand: "New brand",
       proUnlimited: "Pro Unlimited",
@@ -274,7 +274,7 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       pillarsSub: (brand) =>
         `Concrete Do and Don't examples tailored to ${brand}.`,
       addPillar: "Add pillar",
-      generateGemini: "Generate with Gemini",
+      generateGemini: "Generate pillars",
       generating: "Generating...",
       profileTitle: "Brand profile details",
       profileSub:
@@ -314,7 +314,7 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       contextPlaceholder: "e.g. Instagram Caption, Promo Banner, Support Reply",
       loadSampleBtn: "Load sample copy",
       checkBtn: "Check alignment",
-      checkingBtn: "Analyzing with Gemini...",
+      checkingBtn: "Analyzing brand alignment...",
       autoFixBtn: "Auto-fix guardrails",
       copyFixedBtn: "Copy cleaned text",
       emptyTitle: "Check any copy against your Brand DNA",
@@ -332,7 +332,7 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       issuesFound: "Tone & alignment notes",
       noIssues: "No tone mismatches found. This copy aligns well with your Brand DNA.",
       missingKeyHint:
-        "Instant guardrail scan is active above. Configure GEMINI_API_KEY in .env.local to unlock AI tone scoring and automatic on-brand rewrites.",
+        "Instant guardrail scan is active above. AI tone scoring is temporarily unavailable right now; please try again in a moment.",
       setKeyBtn: "Set Gemini API Key",
     },
     studio: {
@@ -347,11 +347,11 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       injectMessages: "Inject key messages",
       selectedCount: (n) => `${n} selected`,
       generateBtn: "Generate content",
-      generatingBtn: "Generating with Gemini 3.6 Flash...",
+      generatingBtn: "Generating content...",
       inspectPrompt: "Inspect compiled system prompt",
       emptyTitle: "Ready to draft on-brand copy",
       emptyDesc:
-        "Write your campaign brief on the left and click Generate content, or load a sample draft to test the guardrail scanner.",
+        "Write your campaign brief on the left, select any key messages to include, and click Generate content.",
       loadSample: "Load sample draft",
       saveToCalendar: "Save to calendar",
       savedToCalendar: "Saved in calendar",
@@ -399,7 +399,7 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       studio: "Studio Konten",
       studioHint: "Buat & pindai naskah",
       calendar: "Kalender Copy",
-      calendarHint: "Konten tersimpan & jadwal",
+      calendarHint: "Jadwal tayang",
       brands: "Brand",
       newBrand: "Brand baru",
       proUnlimited: "Pro Tanpa Batas",
@@ -479,7 +479,7 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       pillarsSub: (brand) =>
         `Contoh konkret Do dan Don't khusus untuk ${brand}.`,
       addPillar: "Tambah pilar",
-      generateGemini: "Buat dengan Gemini",
+      generateGemini: "Buat pilar otomatis",
       generating: "Sedang membuat...",
       profileTitle: "Detail profil brand",
       profileSub:
@@ -519,7 +519,7 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       contextPlaceholder: "Misal: Caption Instagram, Banner Promo, Balasan Chat",
       loadSampleBtn: "Muat contoh copy",
       checkBtn: "Cek kesesuaian",
-      checkingBtn: "Menganalisis dengan Gemini...",
+      checkingBtn: "Menganalisis kesesuaian brand...",
       autoFixBtn: "Perbaiki guardrail",
       copyFixedBtn: "Salin teks bersih",
       emptyTitle: "Periksa copy terhadap Brand DNA Anda",
@@ -539,7 +539,7 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       noIssues:
         "Tidak ada ketidaksesuaian nada. Copy ini sudah selaras dengan Brand DNA Anda.",
       missingKeyHint:
-        "Pemindai guardrail instan sudah aktif di atas. Tambahkan GEMINI_API_KEY di .env.local untuk membuka skor nada AI dan rekomendasi revisi otomatis.",
+        "Pemindai guardrail instan sudah aktif di atas. Layanan audit nada AI sedang tidak tersedia sementara; silakan coba lagi sebentar lagi.",
       setKeyBtn: "Atur Gemini API Key",
     },
     studio: {
@@ -554,11 +554,11 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       injectMessages: "Sisipkan pesan kunci",
       selectedCount: (n) => `${n} dipilih`,
       generateBtn: "Buat konten",
-      generatingBtn: "Membuat dengan Gemini 3.6 Flash...",
+      generatingBtn: "Membuat konten...",
       inspectPrompt: "Lihat system prompt terkompilasi",
       emptyTitle: "Siap membuat copy sesuai brand",
       emptyDesc:
-        "Tulis brief kampanye di sebelah kiri lalu klik Buat konten, atau muat contoh draf untuk menguji pemindai guardrail.",
+        "Tulis brief kampanye di sebelah kiri, pilih pesan kunci yang ingin disisipkan, lalu klik Buat konten.",
       loadSample: "Muat contoh draf",
       saveToCalendar: "Simpan ke kalender",
       savedToCalendar: "Tersimpan di kalender",

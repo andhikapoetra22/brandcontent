@@ -7,7 +7,6 @@ import {
   Check,
   Copy,
   Edit3,
-  KeyRound,
   Loader2,
   Lock,
   LockOpen,
@@ -35,7 +34,7 @@ import {
 type BrandDnaTab = "voice" | "pillars" | "profile";
 
 export default function BrandDnaPage() {
-  const { activeBrand, updateActiveBrand, geminiApiKey, openApiKeyModal, t } =
+  const { activeBrand, updateActiveBrand, geminiApiKey, t } =
     useBrandRail();
 
   const [activeTab, setActiveTab] = useState<BrandDnaTab>("voice");
@@ -48,7 +47,6 @@ export default function BrandDnaPage() {
 
   const [isGenerating, setIsGenerating] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
-  const [missingKeyError, setMissingKeyError] = useState(false);
 
   const [editingPillarId, setEditingPillarId] = useState<string | null>(null);
   const [draftPillar, setDraftPillar] = useState<VoicePillar | null>(null);
@@ -141,7 +139,6 @@ export default function BrandDnaPage() {
   const handleGeneratePillars = async () => {
     setIsGenerating(true);
     setApiError(null);
-    setMissingKeyError(false);
 
     try {
       const headers: Record<string, string> = {
@@ -160,9 +157,6 @@ export default function BrandDnaPage() {
       const data = await res.json();
 
       if (!res.ok) {
-        if (data.code === "MISSING_API_KEY") {
-          setMissingKeyError(true);
-        }
         throw new Error(data.error || "Gagal menghasilkan Brand Pillars.");
       }
 
@@ -625,16 +619,6 @@ export default function BrandDnaPage() {
               className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-900"
             >
               <p className="font-medium">{apiError}</p>
-              {missingKeyError && (
-                <button
-                  type="button"
-                  onClick={openApiKeyModal}
-                  className="mt-2.5 inline-flex h-9 items-center gap-1.5 rounded-lg bg-red-800 px-3.5 text-xs font-medium text-white hover:bg-red-900"
-                >
-                  <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-                  Set Gemini API Key
-                </button>
-              )}
             </div>
           )}
 

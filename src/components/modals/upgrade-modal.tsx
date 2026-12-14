@@ -186,8 +186,7 @@ export function UpgradeModal() {
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-2xl border-t border-hairline bg-canvas px-5 py-3.5 text-xs text-muted sm:px-6">
           <span>
-            Prototype mode: Anda juga dapat beralih Free / Pro lewat toggle{" "}
-            <strong className="font-medium text-ink">Dev Mode</strong> di sidebar.
+            Batalkan kapan saja. Semua Brand DNA, Glossary, dan Copy Calendar Anda tetap tersimpan aman.
           </span>
           <button
             type="button"

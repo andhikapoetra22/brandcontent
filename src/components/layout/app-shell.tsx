@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { PanelLeft, Search, X } from "lucide-react";
 import { useBrandRail } from "@/context/brandrail-context";
-import { ApiKeyModal } from "@/components/modals/api-key-modal";
 import { NewBrandModal } from "@/components/modals/new-brand-modal";
 import { UpgradeModal } from "@/components/modals/upgrade-modal";
 import { BrandMark } from "./brand-mark";
@@ -364,7 +363,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <UpgradeModal />
       <NewBrandModal />
-      <ApiKeyModal />
     </div>
   );
 }

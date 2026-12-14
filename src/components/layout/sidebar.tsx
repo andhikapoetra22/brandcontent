@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -11,7 +11,6 @@ import {
   Lock,
   PenLine,
   Plus,
-  RotateCcw,
   ShieldCheck,
   X,
 } from "lucide-react";
@@ -30,18 +29,13 @@ export function Sidebar({
     activeBrand,
     brandHistory,
     totalRulesCount,
-    persistenceMode,
     remainingGenerations,
     canCreateBrand,
     switchBrand,
     openNewBrandModal,
     openUpgradeModal,
-    togglePlanDevMode,
-    resetDemoWorkspace,
     t,
   } = useBrandRail();
-
-  const [confirmReset, setConfirmReset] = useState(false);
 
   const isPro = state.plan === "pro";
   const usagePercent = isPro
@@ -277,112 +271,42 @@ export function Sidebar({
         </div>
       </div>
 
-      {/* Soft Utility Footer */}
-      <div className="space-y-3 border-t border-hairline px-4 py-3.5">
-        <div>
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-medium text-ink">
-              {isPro
-                ? t.nav.proUnlimited
-                : t.nav.freeLeft(remainingGenerations, state.generationsLimit)}
-            </span>
-            {!isPro && (
-              <button
-                type="button"
-                onClick={() => openUpgradeModal("general")}
-                className="font-semibold text-rail hover:underline"
-              >
-                {t.nav.upgrade}
-              </button>
-            )}
-          </div>
-          <div
-            className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-segment"
-            role="progressbar"
-            aria-valuenow={isPro ? 100 : remainingGenerations}
-            aria-valuemin={0}
-            aria-valuemax={isPro ? 100 : state.generationsLimit}
-            aria-label="Monthly generation quota"
-          >
-            <div
-              className={`h-full rounded-full transition-all ${
-                isPro
-                  ? "bg-rail"
-                  : remainingGenerations <= 2
-                  ? "bg-red-700"
-                  : "bg-rail"
-              }`}
-              style={{ width: `${usagePercent}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <div className="text-xs text-muted">
-            Dev:{" "}
-            <span className="font-mono text-[11px] text-ink">
-              {persistenceMode === "supabase" ? "supabase" : "local"}
-            </span>
-          </div>
-
-          <button
-            type="button"
-            role="switch"
-            aria-checked={isPro}
-            aria-label="Dev Mode: Toggle Free or Pro Plan"
-            onClick={togglePlanDevMode}
-            className={`relative inline-flex h-6 w-16 items-center rounded-full border p-0.5 text-[10px] font-semibold transition ${
-              isPro
-                ? "border-rail bg-rail text-white"
-                : "border-control bg-white text-ink"
-            }`}
-          >
-            <span className={`flex-1 text-center ${isPro ? "pr-3.5" : "pl-3.5"}`}>
-              {isPro ? "PRO" : "FREE"}
-            </span>
-            <span
-              aria-hidden="true"
-              className={`absolute h-4 w-4 rounded-full bg-white shadow transition-transform ${
-                isPro ? "translate-x-[42px]" : "translate-x-0.5"
-              }`}
-            />
-          </button>
-        </div>
-
-        <div className="flex items-center justify-between border-t border-hairline pt-2.5 text-xs">
-          {confirmReset ? (
-            <div className="flex w-full items-center justify-between gap-2">
-              <span className="text-muted">{t.nav.resetConfirm}</span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await resetDemoWorkspace();
-                    setConfirmReset(false);
-                  }}
-                  className="rounded-lg bg-red-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-800"
-                >
-                  {t.nav.resetBtn}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmReset(false)}
-                  className="text-muted hover:text-ink"
-                >
-                  {t.nav.cancel}
-                </button>
-              </div>
-            </div>
-          ) : (
+      {/* Clean Plan & Usage Footer */}
+      <div className="border-t border-hairline px-4 py-4">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-medium text-ink">
+            {isPro
+              ? t.nav.proUnlimited
+              : t.nav.freeLeft(remainingGenerations, state.generationsLimit)}
+          </span>
+          {!isPro && (
             <button
               type="button"
-              onClick={() => setConfirmReset(true)}
-              className="inline-flex items-center gap-1.5 text-muted transition hover:text-ink"
+              onClick={() => openUpgradeModal("general")}
+              className="font-semibold text-rail hover:underline"
             >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              {t.nav.resetDemo}
+              {t.nav.upgrade}
             </button>
           )}
+        </div>
+        <div
+          className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-segment"
+          role="progressbar"
+          aria-valuenow={isPro ? 100 : remainingGenerations}
+          aria-valuemin={0}
+          aria-valuemax={isPro ? 100 : state.generationsLimit}
+          aria-label="Monthly generation quota"
+        >
+          <div
+            className={`h-full rounded-full transition-all ${
+              isPro
+                ? "bg-rail"
+                : remainingGenerations <= 2
+                ? "bg-red-700"
+                : "bg-rail"
+            }`}
+            style={{ width: `${usagePercent}%` }}
+          />
         </div>
       </div>
     </aside>

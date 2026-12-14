@@ -38,9 +38,9 @@ export async function POST(req: NextRequest) {
         {
           code: "MISSING_API_KEY",
           error:
-            "Gemini API key is not configured. Add GEMINI_API_KEY in .env.local or enter your key.",
+            "AI service is temporarily unavailable. Please try again in a moment.",
         },
-        { status: 401 }
+        { status: 503 }
       );
     }
 

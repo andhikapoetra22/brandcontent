@@ -6,8 +6,6 @@ import {
   Check,
   CheckCircle2,
   Copy,
-  FileText,
-  KeyRound,
   Loader2,
   ShieldAlert,
   ShieldCheck,
@@ -28,7 +26,6 @@ export default function BrandAlignmentCheckerPage() {
     brandGlossaryTerms,
     brandForbiddenWords,
     geminiApiKey,
-    openApiKeyModal,
     uiLanguage,
     t,
   } = useBrandRail();
@@ -80,23 +77,6 @@ export default function BrandAlignmentCheckerPage() {
       activeForbiddenWords
     );
   }, [copyText, hasText, activeGlossaryTerms, activeForbiddenWords]);
-
-  const handleLoadSample = () => {
-    if (effectiveCopyLang === "id") {
-      setCopyText(
-        `Halo User! Capek sama pembukuan ribet tiap malam? Pindah sekarang ke ${activeBrand.name}, aplikasi kasir nomor 1 dan termurah yang dijamin 100% auto cuan untuk bisnis kamu. Daftar hari ini gratis selamanya!`
-      );
-      setChannelContext("Instagram Caption / Promo");
-    } else {
-      setCopyText(
-        `Hey User! Tired of messy spreadsheets every night? Switch to ${activeBrand.name}, the #1 cheapest app that is 100% guaranteed to grow your sales overnight. Sign up free forever!`
-      );
-      setChannelContext("Instagram Caption / Promo");
-    }
-    setAuditResult(null);
-    setApiError(null);
-    setMissingKey(false);
-  };
 
   const handleAutoFixGuardrails = () => {
     const fixed = autoFixText(
@@ -173,24 +153,13 @@ export default function BrandAlignmentCheckerPage() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">
-            {t.checker.title}
-          </h1>
-          <p className="mt-1 text-sm text-muted">
-            {t.checker.subtitle(activeBrand.name)}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleLoadSample}
-          className="inline-flex h-10 items-center gap-2 rounded-xl border border-hairline bg-white px-4 text-xs font-medium text-ink transition hover:bg-subtle"
-        >
-          <FileText className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
-          {t.checker.loadSampleBtn}
-        </button>
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">
+          {t.checker.title}
+        </h1>
+        <p className="mt-1 text-sm text-muted">
+          {t.checker.subtitle(activeBrand.name)}
+        </p>
       </div>
 
       {/* Main Split Workspace */}
@@ -308,14 +277,6 @@ export default function BrandAlignmentCheckerPage() {
               <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted">
                 {t.checker.emptyDesc}
               </p>
-              <button
-                type="button"
-                onClick={handleLoadSample}
-                className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl border border-hairline bg-subtle px-4 text-xs font-semibold text-ink transition hover:bg-segment"
-              >
-                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                {t.checker.loadSampleBtn}
-              </button>
             </div>
           ) : (
             <>
@@ -373,27 +334,17 @@ export default function BrandAlignmentCheckerPage() {
                 </div>
               </div>
 
-              {/* 2. Missing API Key Hint (Non-blocking) */}
+              {/* 2. Service Temporarily Unavailable Notice (Non-blocking) */}
               {missingKey && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-start gap-2.5">
-                      <AlertTriangle
-                        className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
-                        aria-hidden="true"
-                      />
-                      <p className="text-xs leading-relaxed text-amber-900">
-                        {t.checker.missingKeyHint}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={openApiKeyModal}
-                      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-amber-900 px-3 text-xs font-semibold text-white hover:bg-amber-950"
-                    >
-                      <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-                      {t.checker.setKeyBtn}
-                    </button>
+                  <div className="flex items-start gap-2.5">
+                    <AlertTriangle
+                      className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
+                      aria-hidden="true"
+                    />
+                    <p className="text-xs leading-relaxed text-amber-900">
+                      {t.checker.missingKeyHint}
+                    </p>
                   </div>
                 </div>
               )}

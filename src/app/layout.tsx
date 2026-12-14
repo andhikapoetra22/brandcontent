@@ -7,7 +7,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "BrandRail | Brand Voice Guardrail, Glossary & Content Studio",
   description:
-    "Define your Brand DNA, enforce terminology guardrails, and generate on-brand platform content with Gemini 3.6 Flash.",
+    "Define your Brand DNA, enforce terminology guardrails, and generate consistent on-brand content across every channel.",
 };
 
 export default function RootLayout({
