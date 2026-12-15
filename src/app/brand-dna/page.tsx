@@ -26,19 +26,97 @@ import {
 import {
   ArchetypeId,
   CopyLanguage,
-  OutputLanguage,
+  UserPersona,
   VoiceDimensions,
   VoicePillar,
 } from "@/types/brandrail";
 
-type BrandDnaTab = "voice" | "pillars" | "profile";
+type BrandDnaTab = "voice" | "pillars" | "persona" | "profile";
+
+const PERSONA_CHANNELS = [
+  "Instagram",
+  "TikTok",
+  "LinkedIn",
+  "WhatsApp",
+  "YouTube",
+  "Email",
+  "Website",
+];
+
+const EMPTY_PERSONA: UserPersona = {
+  personaName: "",
+  roleOrSegment: "",
+  ageRange: "",
+  location: "",
+  goals: [],
+  painPoints: [],
+  preferredChannels: [],
+  decisionTriggers: "",
+};
 
 export default function BrandDnaPage() {
-  const { activeBrand, updateActiveBrand, geminiApiKey, t } =
+  const { activeBrand, updateActiveBrand, geminiApiKey, uiLanguage, t } =
     useBrandRail();
 
   const [activeTab, setActiveTab] = useState<BrandDnaTab>("voice");
   const [previewLang, setPreviewLang] = useState<CopyLanguage>("id");
+  const [goalInput, setGoalInput] = useState("");
+  const [painInput, setPainInput] = useState("");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get("tab");
+    if (
+      tab === "voice" ||
+      tab === "pillars" ||
+      tab === "persona" ||
+      tab === "profile"
+    ) {
+      setActiveTab(tab);
+    }
+  }, []);
+
+  const persona: UserPersona = activeBrand.userPersona ?? EMPTY_PERSONA;
+
+  const updatePersona = (patch: Partial<UserPersona>) => {
+    const next: UserPersona = { ...persona, ...patch };
+    const summaryParts = [
+      next.personaName,
+      next.roleOrSegment,
+      next.ageRange,
+      next.location,
+    ].filter(Boolean);
+    updateActiveBrand({
+      userPersona: next,
+      ...(summaryParts.length > 0
+        ? { targetAudience: summaryParts.join(", ") }
+        : {}),
+    });
+  };
+
+  const handleAddGoal = () => {
+    const trimmed = goalInput.trim();
+    if (!trimmed) return;
+    updatePersona({ goals: [...persona.goals, trimmed] });
+    setGoalInput("");
+  };
+
+  const handleAddPain = () => {
+    const trimmed = painInput.trim();
+    if (!trimmed) return;
+    updatePersona({ painPoints: [...persona.painPoints, trimmed] });
+    setPainInput("");
+  };
+
+  const togglePersonaChannel = (channel: string) => {
+    const exists = persona.preferredChannels.includes(channel);
+    updatePersona({
+      preferredChannels: exists
+        ? persona.preferredChannels.filter((c) => c !== channel)
+        : [...persona.preferredChannels, channel],
+    });
+  };
   const [archetypeUnlocked, setArchetypeUnlocked] = useState(
     !activeBrand.archetypeId
   );
@@ -278,6 +356,19 @@ export default function BrandDnaPage() {
           <button
             type="button"
             role="tab"
+            aria-selected={activeTab === "persona"}
+            onClick={() => setActiveTab("persona")}
+            className={`min-h-[36px] rounded-lg px-4 py-1.5 text-[13px] font-medium transition ${
+              activeTab === "persona"
+                ? "bg-white text-ink shadow-sm"
+                : "text-muted hover:text-ink"
+            }`}
+          >
+            {t.brandDna.tabPersona}
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={activeTab === "profile"}
             onClick={() => setActiveTab("profile")}
             className={`min-h-[36px] rounded-lg px-4 py-1.5 text-[13px] font-medium transition ${
@@ -322,14 +413,32 @@ export default function BrandDnaPage() {
                     )}
                   </div>
                   {!archetypeUnlocked && activeArchetype && (
-                    <div className="mt-2.5">
+                    <div className="mt-2.5 space-y-2">
                       <div className="text-[15px] font-semibold text-rail-ink">
-                        {activeArchetype.name}
+                        {uiLanguage === "id"
+                          ? activeArchetype.nameId
+                          : activeArchetype.name}
                       </div>
-                      <p className="mt-0.5 text-[13.5px] leading-relaxed text-muted">
-                        {activeBrand.primaryLanguage === "en"
-                          ? activeArchetype.subtitleEn
-                          : activeArchetype.subtitleId}
+                      <p className="text-[13.5px] leading-relaxed text-muted">
+                        {uiLanguage === "id"
+                          ? activeArchetype.subtitleId
+                          : activeArchetype.subtitleEn}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5 pt-0.5">
+                        {(uiLanguage === "id"
+                          ? activeArchetype.facetsId
+                          : activeArchetype.facetsEn
+                        ).map((facet) => (
+                          <span
+                            key={facet}
+                            className="rounded-full bg-subtle px-2.5 py-0.5 text-[11px] font-medium text-ink"
+                          >
+                            {facet}
+                          </span>
+                        ))}
+                      </div>
+                      <p className="text-[11px] text-muted">
+                        {t.brandDna.archetypeFramework}
                       </p>
                     </div>
                   )}
@@ -373,13 +482,26 @@ export default function BrandDnaPage() {
                           }`}
                         >
                           <div className="text-[13.5px] font-semibold text-ink">
-                            {preset.name}
+                            {uiLanguage === "id" ? preset.nameId : preset.name}
                           </div>
                           <p className="mt-1 text-xs leading-relaxed text-muted">
-                            {activeBrand.primaryLanguage === "en"
-                              ? preset.subtitleEn
-                              : preset.subtitleId}
+                            {uiLanguage === "id"
+                              ? preset.subtitleId
+                              : preset.subtitleEn}
                           </p>
+                          <div className="mt-2 flex flex-wrap gap-1">
+                            {(uiLanguage === "id"
+                              ? preset.facetsId
+                              : preset.facetsEn
+                            ).map((facet) => (
+                              <span
+                                key={facet}
+                                className="rounded-full bg-white/80 px-2 py-0.5 text-[10.5px] font-medium text-muted ring-1 ring-hairline"
+                              >
+                                {facet}
+                              </span>
+                            ))}
+                          </div>
                         </button>
                       );
                     })}
@@ -409,7 +531,7 @@ export default function BrandDnaPage() {
               )}
             </div>
 
-            {/* Clean, Spacious Voice Sliders (Zero Button-Row Clutter) */}
+            {/* Clean, Spacious NN/g Voice Sliders */}
             <div className="rounded-xl border border-hairline bg-white p-6 shadow-[0_1px_2px_rgba(24,24,27,0.03)]">
               <div className="mb-5">
                 <h2 className="text-[15px] font-semibold text-ink">
@@ -418,21 +540,32 @@ export default function BrandDnaPage() {
                 <p className="mt-0.5 text-xs text-muted">
                   {t.brandDna.slidersSub}
                 </p>
+                <p className="mt-1 text-[11px] font-medium text-rail-ink">
+                  {t.brandDna.slidersFramework}
+                </p>
               </div>
 
               <div className="space-y-6">
                 {VOICE_SLIDERS.map((slider) => {
                   const value = activeBrand.voiceDimensions[slider.key];
                   const inputId = `voice-slider-${slider.key}`;
+                  const leftLabel =
+                    uiLanguage === "id"
+                      ? slider.leftLabelId
+                      : slider.leftLabelEn;
+                  const rightLabel =
+                    uiLanguage === "id"
+                      ? slider.rightLabelId
+                      : slider.rightLabelEn;
                   return (
                     <div key={slider.key} className="space-y-2.5">
                       <div className="flex items-center justify-between text-sm">
                         <label htmlFor={inputId} className="font-medium text-ink">
-                          {slider.leftLabel}{" "}
+                          {leftLabel}{" "}
                           <span className="text-muted" aria-hidden="true">
                             ↔
                           </span>{" "}
-                          {slider.rightLabel}
+                          {rightLabel}
                         </label>
                         <span className="font-mono text-xs font-semibold text-rail-ink">
                           {value} / 5
@@ -453,8 +586,8 @@ export default function BrandDnaPage() {
                       />
 
                       <div className="flex items-center justify-between text-xs text-muted">
-                        <span>{slider.leftLabel}</span>
-                        <span>{slider.rightLabel}</span>
+                        <span>{leftLabel}</span>
+                        <span>{rightLabel}</span>
                       </div>
                     </div>
                   );
@@ -634,7 +767,7 @@ export default function BrandDnaPage() {
             </div>
           ) : (
             <div className="space-y-4">
-              {activeBrand.voicePillars.map((pillar, index) => {
+              {activeBrand.voicePillars.map((pillar) => {
                 const isEditing = editingPillarId === pillar.id;
                 return (
                   <div
@@ -754,14 +887,9 @@ export default function BrandDnaPage() {
                       <div className="space-y-4">
                         <div className="flex items-start justify-between gap-4">
                           <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-mono text-xs text-rail-ink">
-                                0{index + 1}
-                              </span>
-                              <h3 className="text-base font-semibold text-ink">
-                                {pillar.title}
-                              </h3>
-                            </div>
+                            <h3 className="text-base font-semibold text-ink">
+                              {pillar.title}
+                            </h3>
                             <p className="mt-1 text-sm text-muted">
                               {pillar.description}
                             </p>
@@ -814,7 +942,253 @@ export default function BrandDnaPage() {
         </div>
       )}
 
-      {/* TAB 3: BRAND PROFILE (Dedicated Calm Settings Form) */}
+      {/* TAB 3: USER PERSONA BUILDER */}
+      {activeTab === "persona" && (
+        <div
+          role="tabpanel"
+          className="max-w-4xl space-y-6 rounded-xl border border-hairline bg-white p-6 shadow-[0_1px_2px_rgba(24,24,27,0.03)]"
+        >
+          <div>
+            <h2 className="text-[15px] font-semibold text-ink">
+              {t.persona.sectionTitle}
+            </h2>
+            <p className="mt-0.5 text-xs text-muted">{t.persona.sectionSub}</p>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="persona-name-input"
+                className="mb-1.5 block text-xs font-medium text-muted"
+              >
+                {t.persona.nameLabel}
+              </label>
+              <input
+                id="persona-name-input"
+                type="text"
+                value={persona.personaName}
+                onChange={(e) => updatePersona({ personaName: e.target.value })}
+                placeholder={t.persona.namePlaceholder}
+                className="h-10 w-full rounded-lg border border-control bg-white px-3.5 text-sm text-ink focus:border-rail"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="persona-role-input"
+                className="mb-1.5 block text-xs font-medium text-muted"
+              >
+                {t.persona.roleLabel}
+              </label>
+              <input
+                id="persona-role-input"
+                type="text"
+                value={persona.roleOrSegment}
+                onChange={(e) =>
+                  updatePersona({ roleOrSegment: e.target.value })
+                }
+                placeholder={t.persona.rolePlaceholder}
+                className="h-10 w-full rounded-lg border border-control bg-white px-3.5 text-sm text-ink focus:border-rail"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="persona-age-input"
+                className="mb-1.5 block text-xs font-medium text-muted"
+              >
+                {t.persona.ageLabel}
+              </label>
+              <input
+                id="persona-age-input"
+                type="text"
+                value={persona.ageRange}
+                onChange={(e) => updatePersona({ ageRange: e.target.value })}
+                placeholder={t.persona.agePlaceholder}
+                className="h-10 w-full rounded-lg border border-control bg-white px-3.5 text-sm text-ink focus:border-rail"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="persona-location-input"
+                className="mb-1.5 block text-xs font-medium text-muted"
+              >
+                {t.persona.locationLabel}
+              </label>
+              <input
+                id="persona-location-input"
+                type="text"
+                value={persona.location}
+                onChange={(e) => updatePersona({ location: e.target.value })}
+                placeholder={t.persona.locationPlaceholder}
+                className="h-10 w-full rounded-lg border border-control bg-white px-3.5 text-sm text-ink focus:border-rail"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-6 border-t border-hairline pt-5 md:grid-cols-2">
+            {/* Goals Builder */}
+            <div className="space-y-3">
+              <label
+                htmlFor="persona-goal-add"
+                className="block text-xs font-semibold text-ink"
+              >
+                {t.persona.goalsLabel}
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="persona-goal-add"
+                  type="text"
+                  value={goalInput}
+                  onChange={(e) => setGoalInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddGoal();
+                    }
+                  }}
+                  placeholder={t.persona.goalsPlaceholder}
+                  className="h-9 flex-1 rounded-lg border border-control bg-white px-3 text-xs text-ink focus:border-rail"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddGoal}
+                  className="h-9 rounded-lg bg-rail px-3 text-xs font-semibold text-white hover:bg-rail-hover"
+                >
+                  {t.persona.addBtn}
+                </button>
+              </div>
+              <ul className="space-y-1.5">
+                {persona.goals.map((goal, idx) => (
+                  <li
+                    key={`${goal}-${idx}`}
+                    className="flex items-start justify-between gap-2 rounded-lg border border-hairline bg-canvas px-3 py-2 text-xs text-ink"
+                  >
+                    <span className="leading-relaxed">{goal}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updatePersona({
+                          goals: persona.goals.filter((_, i) => i !== idx),
+                        })
+                      }
+                      aria-label="Remove goal"
+                      className="shrink-0 text-muted hover:text-red-700"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Pain Points Builder */}
+            <div className="space-y-3">
+              <label
+                htmlFor="persona-pain-add"
+                className="block text-xs font-semibold text-ink"
+              >
+                {t.persona.painPointsLabel}
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="persona-pain-add"
+                  type="text"
+                  value={painInput}
+                  onChange={(e) => setPainInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddPain();
+                    }
+                  }}
+                  placeholder={t.persona.painPointsPlaceholder}
+                  className="h-9 flex-1 rounded-lg border border-control bg-white px-3 text-xs text-ink focus:border-rail"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddPain}
+                  className="h-9 rounded-lg bg-rail px-3 text-xs font-semibold text-white hover:bg-rail-hover"
+                >
+                  {t.persona.addBtn}
+                </button>
+              </div>
+              <ul className="space-y-1.5">
+                {persona.painPoints.map((pain, idx) => (
+                  <li
+                    key={`${pain}-${idx}`}
+                    className="flex items-start justify-between gap-2 rounded-lg border border-hairline bg-canvas px-3 py-2 text-xs text-ink"
+                  >
+                    <span className="leading-relaxed">{pain}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updatePersona({
+                          painPoints: persona.painPoints.filter(
+                            (_, i) => i !== idx
+                          ),
+                        })
+                      }
+                      aria-label="Remove pain point"
+                      className="shrink-0 text-muted hover:text-red-700"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="space-y-2 border-t border-hairline pt-5">
+            <div className="text-xs font-semibold text-ink">
+              {t.persona.channelsLabel}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {PERSONA_CHANNELS.map((ch) => {
+                const selected = persona.preferredChannels.includes(ch);
+                return (
+                  <button
+                    key={ch}
+                    type="button"
+                    onClick={() => togglePersonaChannel(ch)}
+                    aria-pressed={selected}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+                      selected
+                        ? "bg-rail text-white"
+                        : "bg-subtle text-muted hover:bg-segment hover:text-ink"
+                    }`}
+                  >
+                    {ch}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="persona-triggers-input"
+              className="mb-1.5 block text-xs font-semibold text-ink"
+            >
+              {t.persona.triggersLabel}
+            </label>
+            <textarea
+              id="persona-triggers-input"
+              rows={3}
+              value={persona.decisionTriggers}
+              onChange={(e) =>
+                updatePersona({ decisionTriggers: e.target.value })
+              }
+              placeholder={t.persona.triggersPlaceholder}
+              className="w-full rounded-lg border border-control bg-white px-3.5 py-2.5 text-sm leading-relaxed text-ink focus:border-rail"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: BRAND PROFILE (Dedicated Calm Settings Form) */}
       {activeTab === "profile" && (
         <div
           role="tabpanel"
@@ -930,17 +1304,16 @@ export default function BrandDnaPage() {
                   id="add-pillar-modal-title"
                   className="text-base font-semibold text-ink"
                 >
-                  Add voice pillar
+                  {t.modals.addPillar.title}
                 </h2>
                 <p className="text-xs text-muted">
-                  Define an On-Brand (Do) and Off-Brand (Don&apos;t) example for{" "}
-                  {activeBrand.name}.
+                  {t.modals.addPillar.subtitle}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setAddPillarOpen(false)}
-                aria-label="Close modal"
+                aria-label={t.modals.close}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-subtle hover:text-ink"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -953,7 +1326,7 @@ export default function BrandDnaPage() {
                   htmlFor="new-pillar-title"
                   className="mb-1.5 block text-xs font-medium text-muted"
                 >
-                  Pillar title
+                  {t.modals.addPillar.titleLabel}
                 </label>
                 <input
                   id="new-pillar-title"
@@ -963,7 +1336,7 @@ export default function BrandDnaPage() {
                   onChange={(e) =>
                     setNewPillarForm({ ...newPillarForm, title: e.target.value })
                   }
-                  placeholder="e.g. Praktis & Membumi"
+                  placeholder={t.modals.addPillar.titlePlaceholder}
                   className="h-10 w-full rounded-lg border border-control bg-white px-3.5 text-sm text-ink focus:border-rail"
                 />
               </div>
@@ -973,7 +1346,7 @@ export default function BrandDnaPage() {
                   htmlFor="new-pillar-desc"
                   className="mb-1.5 block text-xs font-medium text-muted"
                 >
-                  Description
+                  {t.modals.addPillar.descLabel}
                 </label>
                 <input
                   id="new-pillar-desc"
@@ -985,7 +1358,7 @@ export default function BrandDnaPage() {
                       description: e.target.value,
                     })
                   }
-                  placeholder="Short rule explaining this voice trait..."
+                  placeholder={t.modals.addPillar.descPlaceholder}
                   className="h-10 w-full rounded-lg border border-control bg-white px-3.5 text-sm text-ink focus:border-rail"
                 />
               </div>
@@ -995,7 +1368,7 @@ export default function BrandDnaPage() {
                   htmlFor="new-pillar-on"
                   className="mb-1.5 block text-xs font-semibold text-emerald-800"
                 >
-                  Do (On-Brand example)
+                  {t.modals.addPillar.onBrandLabel}
                 </label>
                 <textarea
                   id="new-pillar-on"
@@ -1007,7 +1380,7 @@ export default function BrandDnaPage() {
                       onBrandExample: e.target.value,
                     })
                   }
-                  placeholder="Write an example that matches your brand voice..."
+                  placeholder={t.modals.addPillar.onBrandPlaceholder}
                   className="w-full rounded-lg border border-emerald-300 bg-emerald-50/40 px-3.5 py-2 text-sm text-ink focus:border-emerald-700"
                 />
               </div>
@@ -1017,7 +1390,7 @@ export default function BrandDnaPage() {
                   htmlFor="new-pillar-off"
                   className="mb-1.5 block text-xs font-semibold text-red-800"
                 >
-                  Don&apos;t (Off-Brand example)
+                  {t.modals.addPillar.offBrandLabel}
                 </label>
                 <textarea
                   id="new-pillar-off"
@@ -1029,7 +1402,7 @@ export default function BrandDnaPage() {
                       offBrandExample: e.target.value,
                     })
                   }
-                  placeholder="Write an example your team should avoid..."
+                  placeholder={t.modals.addPillar.offBrandPlaceholder}
                   className="w-full rounded-lg border border-red-300 bg-red-50/40 px-3.5 py-2 text-sm text-ink focus:border-red-700"
                 />
               </div>
@@ -1040,14 +1413,14 @@ export default function BrandDnaPage() {
                   onClick={() => setAddPillarOpen(false)}
                   className="h-9 rounded-lg border border-hairline bg-white px-4 text-xs font-medium text-ink hover:bg-subtle"
                 >
-                  Cancel
+                  {t.modals.cancel}
                 </button>
                 <button
                   type="submit"
                   className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-rail px-4 text-xs font-medium text-white hover:bg-rail-hover"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
-                  Save pillar
+                  {t.modals.addPillar.saveBtn}
                 </button>
               </div>
             </form>

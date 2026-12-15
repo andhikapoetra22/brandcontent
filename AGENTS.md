@@ -36,3 +36,25 @@ Behavioral coding guidelines from `multica-ai/andrej-karpathy-skills` are instal
 - Skill: `.agents/skills/karpathy-guidelines/SKILL.md`
 - Project rule: `.agents/rules/karpathy-guidelines.md`
 <!-- karpathy-guidelines:end -->
+
+<!-- bahasa-skills:start -->
+## bahasa-skills (Bahasa Indonesia Copywriting & UX)
+Indonesian language and copywriting skills from `alvinindra/bahasa-skills` are installed in `.agents/skills/bahasa-skills/`:
+- Core entry: `.agents/skills/bahasa-skills/SKILL.md`
+- Sub-skills: `bahasa-inti`, `bahasa-marketing`, `bahasa-peneliti`, `bahasa-seo`, `bahasa-website` (under `.agents/skills/bahasa-skills/skills/`)
+Use whenever writing or reviewing Indonesian UI copy, marketing copy, or website headlines.
+<!-- bahasa-skills:end -->
+
+<!-- ux-writing-skill:start -->
+## ux-writing-skill (English UX Writing)
+English UX writing skill from `content-designer/ux-writing-skill` is installed at:
+- Core entry: `.agents/skills/ux-writing-skill/SKILL.md`
+- References & templates: `.agents/skills/ux-writing-skill/references/`, `.agents/skills/ux-writing-skill/templates/`
+Use whenever writing or reviewing English UI microcopy, headings, buttons, empty states, and errors.
+<!-- ux-writing-skill:end -->
+
+<!-- copy-style-rules:start -->
+## BrandRail UI Title & Heading Rules
+- Never place a trailing full stop (`.`) at the end of any title or heading.
+- Always use sentence case for titles, headings, labels, and buttons (proper nouns like BrandRail, Brand DNA, Indonesian, English keep their standard capitalization).
+<!-- copy-style-rules:end -->

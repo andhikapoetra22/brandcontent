@@ -65,14 +65,17 @@ export interface UiDictionary {
     subtitle: (brand: string) => string;
     tabVoice: string;
     tabPillars: string;
+    tabPersona: string;
     tabProfile: string;
     archetypeTitle: string;
+    archetypeFramework: string;
     locked: string;
     change: string;
     archetypeHelp: string;
     lockArchetype: string;
     slidersTitle: string;
     slidersSub: string;
+    slidersFramework: string;
     livePreviewTitle: string;
     livePreviewSub: string;
     copy: string;
@@ -133,12 +136,35 @@ export interface UiDictionary {
     noIssues: string;
     missingKeyHint: string;
     setKeyBtn: string;
+    clearBtn: string;
+    scanningStatus: string;
+    checkedJustNow: string;
+    ignoreBtn: string;
+    ignoreRuleBtn: string;
+    ignoredCount: (n: number) => string;
+    restoreBtn: string;
+    ignoredLabel: string;
+    draftSavedHint: string;
   };
   studio: {
     title: string;
     subtitle: (brand: string) => string;
     testSample: string;
     platformFormat: string;
+    formatVideo: string;
+    formatCarousel: string;
+    formatSinglePost: string;
+    formatCaption: string;
+    durationLabel: string;
+    durationPlaceholder: string;
+    durationUnit: string;
+    slidesLabel: string;
+    slidesUnit: string;
+    viewBreakdown: string;
+    viewFullText: string;
+    captionHook: string;
+    captionBody: string;
+    captionCta: string;
     campaignBrief: string;
     briefPlaceholder: string;
     injectMessages: string;
@@ -222,6 +248,104 @@ export interface UiDictionary {
     signInBtn: string;
     footerHint: string;
   };
+  persona: {
+    sectionTitle: string;
+    sectionSub: string;
+    nameLabel: string;
+    namePlaceholder: string;
+    roleLabel: string;
+    rolePlaceholder: string;
+    ageLabel: string;
+    agePlaceholder: string;
+    locationLabel: string;
+    locationPlaceholder: string;
+    goalsLabel: string;
+    goalsPlaceholder: string;
+    painPointsLabel: string;
+    painPointsPlaceholder: string;
+    channelsLabel: string;
+    triggersLabel: string;
+    triggersPlaceholder: string;
+    addBtn: string;
+    overviewCardTitle: string;
+    overviewEditCta: string;
+    overviewEmpty: string;
+    overviewSetupCta: string;
+    goalsHeading: string;
+    painPointsHeading: string;
+    channelsHeading: string;
+  };
+  modals: {
+    close: string;
+    cancel: string;
+    glossary: {
+      addTermTitle: string;
+      addMessageTitle: string;
+      addForbiddenTitle: string;
+      preferredLabel: string;
+      preferredPlaceholder: string;
+      avoidedLabel: string;
+      avoidedPlaceholder: string;
+      contextLabel: string;
+      contextPlaceholder: string;
+      saveTermBtn: string;
+      msgTitleLabel: string;
+      msgTitlePlaceholder: string;
+      msgDetailLabel: string;
+      msgDetailPlaceholder: string;
+      saveMessageBtn: string;
+      forbiddenLabel: string;
+      forbiddenPlaceholder: string;
+      reasonLabel: string;
+      reasonPlaceholder: string;
+      addListBtn: string;
+      colPreferred: string;
+      colAvoid: string;
+      colContext: string;
+      colActions: string;
+      colTitle: string;
+      colDetail: string;
+      colBlocked: string;
+      colReason: string;
+      colRemove: string;
+    };
+    addPillar: {
+      title: string;
+      subtitle: string;
+      titleLabel: string;
+      titlePlaceholder: string;
+      descLabel: string;
+      descPlaceholder: string;
+      onBrandLabel: string;
+      onBrandPlaceholder: string;
+      offBrandLabel: string;
+      offBrandPlaceholder: string;
+      saveBtn: string;
+    };
+    newBrand: {
+      title: string;
+      subtitle: string;
+      nameLabel: string;
+      namePlaceholder: string;
+      descLabel: string;
+      descPlaceholder: string;
+      audienceLabel: string;
+      audiencePlaceholder: string;
+      langLabel: string;
+      errorRequired: string;
+      saveBtn: string;
+    };
+    upgrade: {
+      title: string;
+      subtitle: string;
+      freePlan: string;
+      proPlan: string;
+      badgePopular: string;
+      tryProBtn: string;
+      footerNote: string;
+      closeBtn: string;
+    };
+  };
 }
 
 export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
@@ -231,13 +355,13 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       workflow: "Workflow",
       brandDna: "Brand DNA",
       brandDnaHint: "Voice & live preview",
-      glossary: "Glossary & Rules",
+      glossary: "Glossary & rules",
       glossaryHint: "Terms & forbidden list",
-      checker: "Copy Checker",
+      checker: "Copy checker",
       checkerHint: "Check brand alignment",
-      studio: "Content Studio",
+      studio: "Content studio",
       studioHint: "Draft & guardrail scan",
-      calendar: "Copy Calendar",
+      calendar: "Copy calendar",
       calendarHint: "Scheduled copy",
       brands: "Brands",
       newBrand: "New brand",
@@ -296,24 +420,27 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       title: "Brand DNA",
       subtitle: (brand) =>
         `Define how ${brand} communicates across every channel.`,
-      tabVoice: "Voice & Preview",
-      tabPillars: "Voice Pillars",
-      tabProfile: "Brand Profile",
-      archetypeTitle: "Brand archetype",
+      tabVoice: "Voice & preview",
+      tabPillars: "Voice pillars",
+      tabPersona: "User persona",
+      tabProfile: "Brand profile",
+      archetypeTitle: "Brand personality",
+      archetypeFramework: "Based on Jennifer Aaker's 5 dimensions of brand personality",
       locked: "Locked",
       change: "Change",
       archetypeHelp:
-        "Choose a baseline personality, then lock it so your team does not change it by accident.",
-      lockArchetype: "Lock archetype",
-      slidersTitle: "Voice tone sliders",
+        "Choose a brand personality dimension from Jennifer Aaker's framework, then lock it so your team stays consistent.",
+      lockArchetype: "Lock personality",
+      slidersTitle: "Tone of voice dimensions",
       slidersSub:
-        "Fine-tune your tone on a 1 to 5 scale. Changes update the live preview instantly.",
+        "Fine-tune your tone on a 1 to 5 scale. Changes update the live preview right away.",
+      slidersFramework: "Based on Nielsen Norman Group's 4 dimensions of tone of voice",
       livePreviewTitle: "Live copy preview",
       livePreviewSub: "See how your slider settings sound in real scenarios.",
       copy: "Copy",
       copied: "Copied",
-      nextGlossary: "Next: Glossary & Rules",
-      pillarsHeader: "On-Brand vs. Off-Brand pillars",
+      nextGlossary: "Next: Glossary & rules",
+      pillarsHeader: "On-brand vs. off-brand pillars",
       pillarsSub: (brand) =>
         `Concrete Do and Don't examples tailored to ${brand}.`,
       addPillar: "Add pillar",
@@ -332,7 +459,7 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       targetAudience: "Target audience",
     },
     glossary: {
-      title: "Glossary & Rules",
+      title: "Glossary & rules",
       subtitle: (brand) =>
         `Manage approved terms, key messages, and blocked words for ${brand}.`,
       addTerm: "Add term",
@@ -344,10 +471,10 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       filterPlaceholder: "Filter rules...",
       keyMessagesHelp:
         "Store your approved selling points and product proofs here. When drafting in Content Studio, select which key messages to weave naturally into your copy.",
-      nextChecker: "Next: Brand Alignment Checker",
+      nextChecker: "Next: Brand alignment checker",
     },
     checker: {
-      title: "Brand Alignment Checker",
+      title: "Brand alignment checker",
       subtitle: (brand) =>
         `Paste any draft copy to verify whether it matches ${brand}'s Brand DNA, tone, and guardrails.`,
       inputLabel: "Your draft copy",
@@ -366,7 +493,7 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       guardrailPass: "Glossary & Forbidden List: 0 violations detected",
       guardrailFail: (n) =>
         `${n} terminology / forbidden violation${n > 1 ? "s" : ""} found`,
-      aiAuditTitle: "Brand DNA Voice Audit",
+      aiAuditTitle: "Brand DNA voice audit",
       aiAuditSub: "Evaluated against your archetype, 4 voice sliders, and pillars.",
       alignmentScore: "Alignment score",
       dimensionMatch: "Voice dimension check",
@@ -377,13 +504,36 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       missingKeyHint:
         "Instant guardrail scan is active above. AI tone scoring is temporarily unavailable right now; please try again in a moment.",
       setKeyBtn: "Set Gemini API Key",
+      clearBtn: "Clear",
+      scanningStatus: "Checking guardrails...",
+      checkedJustNow: "Checked just now",
+      ignoreBtn: "Ignore",
+      ignoreRuleBtn: "Ignore recommendation",
+      ignoredCount: (n) => `${n} ignored`,
+      restoreBtn: "Restore",
+      ignoredLabel: "Ignored rules",
+      draftSavedHint: "Draft saved",
     },
     studio: {
-      title: "Content Studio",
+      title: "Content studio",
       subtitle: (brand) =>
         `Draft platform copy for ${brand} with automated guardrail verification.`,
       testSample: "Test sample draft",
       platformFormat: "Platform format",
+      formatVideo: "Video script",
+      formatCarousel: "Carousel",
+      formatSinglePost: "Single post",
+      formatCaption: "Caption",
+      durationLabel: "Target duration (optional)",
+      durationPlaceholder: "e.g. 30",
+      durationUnit: "sec",
+      slidesLabel: "Number of slides",
+      slidesUnit: "slides",
+      viewBreakdown: "By seconds",
+      viewFullText: "Full text",
+      captionHook: "Opening hook",
+      captionBody: "Main caption",
+      captionCta: "Call to action",
       campaignBrief: "Campaign brief",
       briefPlaceholder:
         "Describe the topic, campaign goal, or product angle...",
@@ -398,7 +548,7 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       loadSample: "Load sample draft",
       saveToCalendar: "Save to calendar",
       savedToCalendar: "Saved in calendar",
-      openCalendar: "Open Copy Calendar",
+      openCalendar: "Open copy calendar",
       saveModalTitle: "Save copy to calendar",
       scheduledDateLabel: "Publish / schedule date",
       statusLabel: "Status",
@@ -406,7 +556,7 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       saveConfirmBtn: "Save to calendar",
     },
     calendar: {
-      title: "Copy Calendar",
+      title: "Copy calendar",
       subtitle: (brand) =>
         `View, schedule, and manage saved content created for ${brand}.`,
       newDraft: "New draft",
@@ -420,7 +570,7 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       emptyTitle: "No saved copy in your calendar yet",
       emptyDesc:
         "Generate or edit copy in Content Studio, then click Save to calendar to plan your publishing schedule here.",
-      goToStudio: "Open Content Studio",
+      goToStudio: "Open content studio",
       dateLabel: "Scheduled date",
       statusFieldLabel: "Status",
       channelFieldLabel: "Channel",
@@ -433,16 +583,16 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       navWorkflow: "How it works",
       navPricing: "Pricing",
       signIn: "Sign in",
-      tryGuest: "Try as Guest",
-      openWorkspace: "Open Workspace",
-      heroTag: "Brand Voice Guardrails & Content Studio",
-      heroTitle: "Keep every piece of copy strictly on-brand.",
+      tryGuest: "Try as guest",
+      openWorkspace: "Open workspace",
+      heroTag: "Brand voice guardrails and content studio",
+      heroTitle: "Keep every piece of copy strictly on-brand",
       heroSubtitle:
         "Define your Brand DNA once, enforce approved terminology and forbidden words automatically, check existing drafts, and schedule publish-ready content in Indonesian or English.",
-      heroPrimaryCta: "Try as Guest",
+      heroPrimaryCta: "Try as guest",
       heroSecondaryCta: "Sign in",
       heroFootnote: "Instant workspace access. No credit card or sign-up required.",
-      workflowHeading: "One calm workspace from voice rules to publish calendar",
+      workflowHeading: "Everything your team needs to keep copy on-brand",
       workflowSub:
         "Built for agencies, freelance copywriters, and growing brand teams.",
       pricingHeading: "Simple, transparent pricing",
@@ -450,7 +600,7 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       freeTitle: "Free",
       freePrice: "$0",
       freeDesc: "For solo founders and freelancers calibrating their first brand.",
-      freeCta: "Try Free as Guest",
+      freeCta: "Try free as guest",
       proTitle: "Pro",
       proPrice: "$19 / mo",
       proDesc: "For agencies and brand teams managing multiple clients and channels.",
@@ -462,9 +612,9 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       title: "Sign in to BrandRail",
       subtitle: "Jump straight in as a guest to explore the full workspace, or sign in with your email.",
       guestBadge: "Recommended to try first",
-      guestTitle: "Continue as Guest",
-      guestDesc: "Explore Brand DNA, Glossary, Copy Checker, Content Studio, and Copy Calendar instantly with pre-loaded workspace data.",
-      guestBtn: "Enter workspace as Guest",
+      guestTitle: "Continue as guest",
+      guestDesc: "Explore Brand DNA, Glossary, Copy checker, Content studio, and Copy calendar instantly with pre-loaded workspace data.",
+      guestBtn: "Enter workspace as guest",
       divider: "or sign in with email",
       emailLabel: "Work email",
       emailPlaceholder: "you@agency.com",
@@ -473,20 +623,123 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       signInBtn: "Sign in",
       footerHint: "You can switch from Guest to a full account anytime.",
     },
+    persona: {
+      sectionTitle: "Target user persona",
+      sectionSub:
+        "Define who you are writing for so every headline, script, and audit speaks directly to their goals and pain points. Saves automatically.",
+      nameLabel: "Persona name",
+      namePlaceholder: "e.g. Raka, Independent Coffee Shop Owner",
+      roleLabel: "Role or segment",
+      rolePlaceholder: "e.g. F&B Small Business Owner",
+      ageLabel: "Age range",
+      agePlaceholder: "e.g. 24-42 years old",
+      locationLabel: "Location or market",
+      locationPlaceholder: "e.g. Major Indonesian cities",
+      goalsLabel: "Primary goals",
+      goalsPlaceholder: "Add a goal and press Enter...",
+      painPointsLabel: "Key pain points",
+      painPointsPlaceholder: "Add a pain point and press Enter...",
+      channelsLabel: "Preferred channels",
+      triggersLabel: "Buying triggers and objections",
+      triggersPlaceholder:
+        "What convinces this persona to act or holds them back?",
+      addBtn: "Add",
+      overviewCardTitle: "Target user persona",
+      overviewEditCta: "Edit persona",
+      overviewEmpty: "No user persona built yet.",
+      overviewSetupCta: "Build persona",
+      goalsHeading: "Goals",
+      painPointsHeading: "Pain points",
+      channelsHeading: "Channels",
+    },
+    modals: {
+      close: "Close",
+      cancel: "Cancel",
+      glossary: {
+        addTermTitle: "Add terminology pair",
+        addMessageTitle: "Add key message",
+        addForbiddenTitle: "Add to forbidden list",
+        preferredLabel: "Preferred term",
+        preferredPlaceholder: "e.g. Partner",
+        avoidedLabel: "Avoided term",
+        avoidedPlaceholder: "e.g. User",
+        contextLabel: "Context note",
+        contextPlaceholder: "When and why to use this term...",
+        saveTermBtn: "Save term",
+        msgTitleLabel: "Title",
+        msgTitlePlaceholder: "e.g. 5-minute shift closing",
+        msgDetailLabel: "Message detail",
+        msgDetailPlaceholder: "Core selling point to weave into content...",
+        saveMessageBtn: "Save message",
+        forbiddenLabel: "Forbidden word or phrase",
+        forbiddenPlaceholder: "e.g. 100% guaranteed, cheapest",
+        reasonLabel: "Policy reason",
+        reasonPlaceholder: "Why this phrase is blocked...",
+        addListBtn: "Add to list",
+        colPreferred: "Preferred",
+        colAvoid: "Avoid",
+        colContext: "Context note",
+        colActions: "Actions",
+        colTitle: "Title",
+        colDetail: "Message detail",
+        colBlocked: "Blocked phrase",
+        colReason: "Policy reason",
+        colRemove: "Remove",
+      },
+      addPillar: {
+        title: "Add voice pillar",
+        subtitle: "Define an on-brand vs. off-brand rule for your team.",
+        titleLabel: "Pillar title",
+        titlePlaceholder: "e.g. Clear and grounded",
+        descLabel: "Description",
+        descPlaceholder: "One sentence explaining how this pillar sounds...",
+        onBrandLabel: "On-brand (Do)",
+        onBrandPlaceholder: "Write a natural on-brand example...",
+        offBrandLabel: "Off-brand (Don't)",
+        offBrandPlaceholder: "Write a contrasting off-brand example...",
+        saveBtn: "Save pillar",
+      },
+      newBrand: {
+        title: "Create new brand profile",
+        subtitle:
+          "Each brand keeps its own Brand DNA, user persona, glossary, and copy calendar.",
+        nameLabel: "Brand name",
+        namePlaceholder: "e.g. Kopi Senja, Karsa Studio",
+        descLabel: "Business and product description",
+        descPlaceholder: "Describe the main product and value proposition...",
+        audienceLabel: "Target audience summary",
+        audiencePlaceholder: "e.g. Independent cafe owners aged 25-35",
+        langLabel: "Primary output language",
+        errorRequired: "Brand name and business description are required.",
+        saveBtn: "Save brand",
+      },
+      upgrade: {
+        title: "Upgrade to BrandRail Pro",
+        subtitle:
+          "Unlock unlimited brand profiles, glossary rules, and AI generations.",
+        freePlan: "Free plan",
+        proPlan: "Pro plan",
+        badgePopular: "Most popular",
+        tryProBtn: "Activate Pro now",
+        footerNote:
+          "Cancel anytime. Your Brand DNA, glossary, and copy calendar stay safe.",
+        closeBtn: "Close",
+      },
+    },
   },
   id: {
     nav: {
       overview: "Ringkasan",
-      workflow: "Alur Kerja",
+      workflow: "Alur kerja",
       brandDna: "Brand DNA",
       brandDnaHint: "Nada suara & preview",
-      glossary: "Glosarium & Aturan",
+      glossary: "Glosarium & aturan",
       glossaryHint: "Istilah & daftar blokir",
-      checker: "Cek Kesesuaian",
+      checker: "Cek kesesuaian",
       checkerHint: "Audit copy ke Brand DNA",
-      studio: "Studio Konten",
+      studio: "Studio konten",
       studioHint: "Buat & pindai naskah",
-      calendar: "Kalender Copy",
+      calendar: "Kalender copy",
       calendarHint: "Jadwal tayang",
       brands: "Brand",
       newBrand: "Brand baru",
@@ -545,25 +798,28 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       title: "Brand DNA",
       subtitle: (brand) =>
         `Tentukan cara ${brand} berkomunikasi di setiap kanal.`,
-      tabVoice: "Suara & Preview",
-      tabPillars: "Pilar Suara",
-      tabProfile: "Profil Brand",
-      archetypeTitle: "Arketipe brand",
+      tabVoice: "Suara & preview",
+      tabPillars: "Pilar suara",
+      tabPersona: "Persona audiens",
+      tabProfile: "Profil brand",
+      archetypeTitle: "Kepribadian brand",
+      archetypeFramework: "Berdasarkan 5 dimensi kepribadian brand Jennifer Aaker",
       locked: "Terkunci",
       change: "Ubah",
       archetypeHelp:
-        "Pilih kepribadian dasar lalu kunci agar tidak berubah secara tidak sengaja.",
-      lockArchetype: "Kunci arketipe",
-      slidersTitle: "Slider nada suara",
+        "Pilih dimensi kepribadian brand dari kerangka Jennifer Aaker, lalu kunci agar nada tim tetap konsisten.",
+      lockArchetype: "Kunci kepribadian",
+      slidersTitle: "Dimensi nada suara",
       slidersSub:
         "Atur nada suara dari skala 1 hingga 5. Perubahan langsung memperbarui preview.",
+      slidersFramework: "Berdasarkan 4 dimensi nada suara Nielsen Norman Group (NN/g)",
       livePreviewTitle: "Preview copy instan",
       livePreviewSub:
         "Lihat bagaimana pengaturan slider terdengar di skenario nyata.",
       copy: "Salin",
       copied: "Tersalin",
-      nextGlossary: "Lanjut: Glosarium & Aturan",
-      pillarsHeader: "Pilar On-Brand vs. Off-Brand",
+      nextGlossary: "Lanjut: Glosarium & aturan",
+      pillarsHeader: "Pilar on-brand vs. off-brand",
       pillarsSub: (brand) =>
         `Contoh konkret Do dan Don't khusus untuk ${brand}.`,
       addPillar: "Tambah pilar",
@@ -582,7 +838,7 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       targetAudience: "Target audiens",
     },
     glossary: {
-      title: "Glosarium & Aturan",
+      title: "Glosarium & aturan",
       subtitle: (brand) =>
         `Kelola istilah resmi, pesan kunci, dan kata terlarang untuk ${brand}.`,
       addTerm: "Tambah istilah",
@@ -594,10 +850,10 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       filterPlaceholder: "Cari aturan...",
       keyMessagesHelp:
         "Simpan keunggulan utama produk Anda di sini. Saat menulis di Studio Konten, pilih pesan kunci mana yang ingin disisipkan secara alami ke dalam copy.",
-      nextChecker: "Lanjut: Cek Kesesuaian Brand",
+      nextChecker: "Lanjut: Cek kesesuaian brand",
     },
     checker: {
-      title: "Cek Kesesuaian Brand",
+      title: "Cek kesesuaian brand",
       subtitle: (brand) =>
         `Tempel draf copy Anda untuk mengecek apakah sudah selaras dengan Brand DNA, nada suara, dan guardrail ${brand}.`,
       inputLabel: "Draf copy Anda",
@@ -616,7 +872,7 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       guardrailPass: "Glosarium & Daftar Blokir: 0 pelanggaran terdeteksi",
       guardrailFail: (n) =>
         `${n} pelanggaran istilah / kata terlarang ditemukan`,
-      aiAuditTitle: "Audit Nada Suara Brand DNA",
+      aiAuditTitle: "Audit nada suara Brand DNA",
       aiAuditSub:
         "Dievaluasi berdasarkan arketipe, 4 slider suara, dan pilar brand Anda.",
       alignmentScore: "Skor kesesuaian",
@@ -629,13 +885,36 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       missingKeyHint:
         "Pemindai guardrail instan sudah aktif di atas. Layanan audit nada AI sedang tidak tersedia sementara; silakan coba lagi sebentar lagi.",
       setKeyBtn: "Atur Gemini API Key",
+      clearBtn: "Bersihkan",
+      scanningStatus: "Memeriksa guardrail...",
+      checkedJustNow: "Baru saja diperiksa",
+      ignoreBtn: "Abaikan",
+      ignoreRuleBtn: "Abaikan rekomendasi",
+      ignoredCount: (n) => `${n} diabaikan`,
+      restoreBtn: "Aktifkan lagi",
+      ignoredLabel: "Aturan diabaikan",
+      draftSavedHint: "Draf tersimpan",
     },
     studio: {
-      title: "Studio Konten",
+      title: "Studio konten",
       subtitle: (brand) =>
         `Buat copy sesuai platform untuk ${brand} dengan pemeriksaan guardrail otomatis.`,
       testSample: "Uji contoh draf",
       platformFormat: "Format platform",
+      formatVideo: "Skrip video",
+      formatCarousel: "Carousel",
+      formatSinglePost: "Single post",
+      formatCaption: "Caption",
+      durationLabel: "Durasi target (opsional)",
+      durationPlaceholder: "Misal: 30",
+      durationUnit: "detik",
+      slidesLabel: "Jumlah slide",
+      slidesUnit: "slide",
+      viewBreakdown: "Per detik",
+      viewFullText: "Teks utuh",
+      captionHook: "Hook pembuka",
+      captionBody: "Isi caption",
+      captionCta: "Ajakan bertindak (CTA)",
       campaignBrief: "Brief kampanye",
       briefPlaceholder:
         "Ceritakan topik, tujuan kampanye, atau sudut pandang produk...",
@@ -650,7 +929,7 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       loadSample: "Muat contoh draf",
       saveToCalendar: "Simpan ke kalender",
       savedToCalendar: "Tersimpan di kalender",
-      openCalendar: "Buka Kalender Copy",
+      openCalendar: "Buka kalender copy",
       saveModalTitle: "Simpan copy ke kalender",
       scheduledDateLabel: "Tanggal tayang / jadwal",
       statusLabel: "Status",
@@ -658,7 +937,7 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       saveConfirmBtn: "Simpan ke kalender",
     },
     calendar: {
-      title: "Kalender Copy",
+      title: "Kalender copy",
       subtitle: (brand) =>
         `Lihat, jadwalkan, dan kelola semua konten tersimpan untuk ${brand}.`,
       newDraft: "Buat draf baru",
@@ -672,7 +951,7 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       emptyTitle: "Belum ada copy tersimpan di kalender",
       emptyDesc:
         "Buat atau edit konten di Studio Konten lalu klik Simpan ke kalender agar tampil di jadwal tayang Anda.",
-      goToStudio: "Buka Studio Konten",
+      goToStudio: "Buka studio konten",
       dateLabel: "Tanggal jadwal",
       statusFieldLabel: "Status",
       channelFieldLabel: "Kanal",
@@ -685,16 +964,16 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       navWorkflow: "Cara kerja",
       navPricing: "Harga",
       signIn: "Masuk",
-      tryGuest: "Coba sebagai Tamu",
-      openWorkspace: "Buka Workspace",
-      heroTag: "Guardrail Nada Brand & Studio Konten",
-      heroTitle: "Pastikan setiap copy selalu selaras dengan karakter brand Anda.",
+      tryGuest: "Coba sebagai tamu",
+      openWorkspace: "Buka workspace",
+      heroTag: "Guardrail nada brand dan studio konten",
+      heroTitle: "Pastikan setiap copy selalu selaras dengan karakter brand Anda",
       heroSubtitle:
         "Atur Brand DNA sekali, terapkan istilah resmi dan daftar kata terlarang secara otomatis, audit draf yang ada, lalu jadwalkan konten siap tayang dalam Bahasa Indonesia maupun Inggris.",
-      heroPrimaryCta: "Coba sebagai Tamu",
+      heroPrimaryCta: "Coba sebagai tamu",
       heroSecondaryCta: "Masuk",
       heroFootnote: "Akses workspace instan. Tanpa kartu kredit atau pendaftaran.",
-      workflowHeading: "Satu workspace rapi dari panduan suara hingga kalender tayang",
+      workflowHeading: "Semua panduan suara dan jadwal konten di satu tempat",
       workflowSub:
         "Dirancang untuk agensi, copywriter lepas, dan tim brand modern.",
       pricingHeading: "Harga sederhana dan transparan",
@@ -702,7 +981,7 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       freeTitle: "Gratis",
       freePrice: "Rp 0",
       freeDesc: "Untuk founder dan freelancer yang mengelola brand pertama mereka.",
-      freeCta: "Coba Gratis sebagai Tamu",
+      freeCta: "Coba gratis sebagai tamu",
       proTitle: "Pro",
       proPrice: "Rp 299rb / bln",
       proDesc: "Untuk agensi dan tim brand yang menangani banyak klien dan kanal.",
@@ -714,9 +993,9 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       title: "Masuk ke BrandRail",
       subtitle: "Langsung coba semua fitur sebagai tamu, atau masuk menggunakan email Anda.",
       guestBadge: "Disarankan untuk mencoba",
-      guestTitle: "Lanjut sebagai Tamu",
-      guestDesc: "Coba Brand DNA, Glosarium, Cek Kesesuaian, Studio Konten, dan Kalender Copy secara instan tanpa perlu daftar akun.",
-      guestBtn: "Masuk sebagai Tamu",
+      guestTitle: "Lanjut sebagai tamu",
+      guestDesc: "Coba Brand DNA, Glosarium, Cek kesesuaian, Studio konten, dan Kalender copy secara instan tanpa perlu daftar akun.",
+      guestBtn: "Masuk sebagai tamu",
       divider: "atau masuk dengan email",
       emailLabel: "Email kerja",
       emailPlaceholder: "nama@agensi.com",
@@ -724,6 +1003,110 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       passwordPlaceholder: "Masukkan kata sandi",
       signInBtn: "Masuk",
       footerHint: "Anda dapat beralih dari mode Tamu ke akun penuh kapan saja.",
+    },
+    persona: {
+      sectionTitle: "Persona audiens target",
+      sectionSub:
+        "Rinci siapa yang Anda sapa agar setiap headline, skrip, dan hasil audit menyentuh kebutuhan serta kendala mereka. Tersimpan otomatis.",
+      nameLabel: "Nama persona",
+      namePlaceholder: "Misal: Raka, Pemilik Kedai Kopi Mandiri",
+      roleLabel: "Peran atau segmen",
+      rolePlaceholder: "Misal: Pemilik UMKM F&B",
+      ageLabel: "Rentang usia",
+      agePlaceholder: "Misal: 24-42 tahun",
+      locationLabel: "Lokasi atau pasar",
+      locationPlaceholder: "Misal: Kota besar & penyangga di Indonesia",
+      goalsLabel: "Tujuan utama",
+      goalsPlaceholder: "Tambah tujuan lalu tekan Enter...",
+      painPointsLabel: "Kendala utama",
+      painPointsPlaceholder: "Tambah kendala lalu tekan Enter...",
+      channelsLabel: "Kanal utama",
+      triggersLabel: "Pemicu keputusan dan keraguan",
+      triggersPlaceholder:
+        "Apa yang membuat persona ini yakin atau ragu sebelum membeli?",
+      addBtn: "Tambah",
+      overviewCardTitle: "Persona audiens target",
+      overviewEditCta: "Ubah persona",
+      overviewEmpty: "Persona audiens belum diisi.",
+      overviewSetupCta: "Buat persona",
+      goalsHeading: "Tujuan",
+      painPointsHeading: "Kendala",
+      channelsHeading: "Kanal",
+    },
+    modals: {
+      close: "Tutup",
+      cancel: "Batal",
+      glossary: {
+        addTermTitle: "Tambah pasangan istilah",
+        addMessageTitle: "Tambah pesan kunci",
+        addForbiddenTitle: "Tambah ke daftar blokir",
+        preferredLabel: "Istilah pilihan",
+        preferredPlaceholder: "Misal: Rekan Mitra",
+        avoidedLabel: "Istilah yang dihindari",
+        avoidedPlaceholder: "Misal: User",
+        contextLabel: "Catatan konteks",
+        contextPlaceholder: "Kapan dan mengapa istilah ini digunakan...",
+        saveTermBtn: "Simpan istilah",
+        msgTitleLabel: "Judul",
+        msgTitlePlaceholder: "Misal: Tutup buku 5 menit",
+        msgDetailLabel: "Detail pesan",
+        msgDetailPlaceholder:
+          "Keunggulan utama produk untuk disisipkan di konten...",
+        saveMessageBtn: "Simpan pesan",
+        forbiddenLabel: "Kata atau frasa terlarang",
+        forbiddenPlaceholder: "Misal: dijamin 100%, termurah",
+        reasonLabel: "Alasan kebijakan",
+        reasonPlaceholder: "Mengapa frasa ini diblokir...",
+        addListBtn: "Tambah ke daftar",
+        colPreferred: "Istilah pilihan",
+        colAvoid: "Hindari",
+        colContext: "Catatan konteks",
+        colActions: "Aksi",
+        colTitle: "Judul",
+        colDetail: "Detail pesan",
+        colBlocked: "Frasa terlarang",
+        colReason: "Alasan kebijakan",
+        colRemove: "Hapus",
+      },
+      addPillar: {
+        title: "Tambah pilar suara",
+        subtitle: "Buat panduan contoh on-brand dan off-brand untuk tim Anda.",
+        titleLabel: "Judul pilar",
+        titlePlaceholder: "Misal: Praktis dan membumi",
+        descLabel: "Deskripsi",
+        descPlaceholder: "Satu kalimat yang menjelaskan karakter pilar ini...",
+        onBrandLabel: "On-brand (Lakukan)",
+        onBrandPlaceholder: "Tulis contoh kalimat yang sesuai brand...",
+        offBrandLabel: "Off-brand (Hindari)",
+        offBrandPlaceholder: "Tulis contoh kalimat yang perlu dihindari...",
+        saveBtn: "Simpan pilar",
+      },
+      newBrand: {
+        title: "Buat profil brand baru",
+        subtitle:
+          "Setiap brand memiliki Brand DNA, persona audiens, glosarium, dan kalender copy terpisah.",
+        nameLabel: "Nama brand",
+        namePlaceholder: "Misal: Kopi Senja, Karsa Studio",
+        descLabel: "Deskripsi bisnis dan produk",
+        descPlaceholder: "Jelaskan produk utama dan nilai jual brand...",
+        audienceLabel: "Ringkasan target audiens",
+        audiencePlaceholder: "Misal: Pemilik kedai kopi usia 25-35 tahun",
+        langLabel: "Bahasa output utama",
+        errorRequired: "Nama brand dan deskripsi bisnis wajib diisi.",
+        saveBtn: "Simpan brand",
+      },
+      upgrade: {
+        title: "Upgrade ke BrandRail Pro",
+        subtitle:
+          "Buka profil brand, aturan glosarium, dan generasi AI tanpa batas.",
+        freePlan: "Paket Gratis",
+        proPlan: "Paket Pro",
+        badgePopular: "Paling populer",
+        tryProBtn: "Aktifkan Pro sekarang",
+        footerNote:
+          "Batalkan kapan saja. Brand DNA, glosarium, dan kalender copy Anda tetap aman.",
+        closeBtn: "Tutup",
+      },
     },
   },
 };

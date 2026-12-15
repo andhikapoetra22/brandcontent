@@ -51,6 +51,7 @@ function getFormatIcon(format: GeneratedContent["format"]) {
 function getFormatLabel(format: GeneratedContent["format"]): string {
   if (format === "video_script") return "Video script";
   if (format === "carousel") return "Carousel";
+  if (format === "caption") return "Caption";
   return "Single post";
 }
 
@@ -595,8 +596,13 @@ export default function CopyCalendarPage() {
                       key={idx}
                       className="rounded-xl border border-hairline bg-white p-4"
                     >
-                      <div className="text-xs font-semibold text-rail-ink">
-                        {seg.section}
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-rail-ink">
+                        {seg.timecode && (
+                          <span className="rounded-md bg-rail-soft px-2 py-0.5 font-mono text-[11px]">
+                            {seg.timecode}
+                          </span>
+                        )}
+                        <span>{seg.section}</span>
                       </div>
                       <p className="mt-1.5 text-xs text-muted">
                         <span className="font-semibold text-ink">Visual:</span>{" "}
@@ -644,6 +650,34 @@ export default function CopyCalendarPage() {
                   {selectedItem.payload.post.hashtags.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {selectedItem.payload.post.hashtags.map((tag, idx) => (
+                        <span
+                          key={idx}
+                          className="rounded-full bg-subtle px-2.5 py-0.5 text-xs font-medium text-muted"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {selectedItem.payload.format === "caption" && (
+                <div className="space-y-3">
+                  <div className="space-y-3 rounded-xl border border-hairline bg-white p-4 text-sm leading-relaxed text-ink">
+                    <p className="font-semibold">
+                      {selectedItem.payload.caption.hook}
+                    </p>
+                    <p className="whitespace-pre-wrap">
+                      {selectedItem.payload.caption.body}
+                    </p>
+                    <p className="font-medium text-rail-ink">
+                      {selectedItem.payload.caption.cta}
+                    </p>
+                  </div>
+                  {selectedItem.payload.caption.hashtags.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedItem.payload.caption.hashtags.map((tag, idx) => (
                         <span
                           key={idx}
                           className="rounded-full bg-subtle px-2.5 py-0.5 text-xs font-medium text-muted"

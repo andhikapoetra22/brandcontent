@@ -27,10 +27,33 @@ export class LocalStorageRepository implements BrandRailRepository {
       const fallback = cloneInitialState();
 
       // Hydrate missing fields safely so schema updates never break local state
-      const brands =
+      const legacyArchetypeMap: Record<string, string> = {
+        witty_neighbor: "sincerity",
+        empathetic_guide: "sincerity",
+        trusted_expert: "competence",
+        bold_challenger: "excitement",
+      };
+
+      const rawBrands =
         Array.isArray(parsed.brands) && parsed.brands.length > 0
           ? parsed.brands
           : fallback.brands;
+
+      const brands = rawBrands.map((brand) => {
+        const mappedArchetype =
+          brand.archetypeId && legacyArchetypeMap[brand.archetypeId]
+            ? legacyArchetypeMap[brand.archetypeId]
+            : brand.archetypeId;
+        const defaultPersona =
+          brand.id === fallback.brands[0].id
+            ? fallback.brands[0].userPersona
+            : undefined;
+        return {
+          ...brand,
+          archetypeId: mappedArchetype as typeof brand.archetypeId,
+          userPersona: brand.userPersona ?? defaultPersona,
+        };
+      });
 
       const activeBrandId =
         parsed.activeBrandId && brands.some((b) => b.id === parsed.activeBrandId)

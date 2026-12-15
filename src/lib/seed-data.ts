@@ -14,9 +14,28 @@ export const INITIAL_WORKSPACE_STATE: WorkspaceState = {
       description:
         "Aplikasi kasir digital (POS), pencatatan stok bahan baku real-time, dan laporan laba-rugi harian otomatis untuk pemilik kedai kopi, resto, dan UMKM kuliner di Indonesia.",
       targetAudience:
-        "Pemilik kedai kopi mandiri, pelaku UMKM F&B usia 24–42 tahun yang ingin operasional rapi tanpa ribet Excel.",
+        "Pemilik kedai kopi mandiri, pelaku UMKM F&B usia 24-42 tahun yang ingin operasional rapi tanpa ribet Excel.",
+      userPersona: {
+        personaName: "Raka, Pemilik Kedai Kopi Mandiri",
+        roleOrSegment: "Owner & Pengelola Operasional UMKM F&B",
+        ageRange: "24-42 tahun",
+        location: "Kota besar & kota penyangga Indonesia",
+        goals: [
+          "Menyelesaikan rekap omzet harian dalam 5 menit setelah tutup toko",
+          "Memantau stok bahan baku secara akurat tanpa selisih shift",
+          "Punya laporan keuangan rapi untuk rencana buka cabang kedua",
+        ],
+        painPoints: [
+          "Sering lembur menghitung struk tunai dan QRIS manual di Excel",
+          "Khawatir transaksi terhenti saat Wi-Fi kedai mendadak mati",
+          "Staf kasir baru butuh waktu lama untuk paham aplikasi yang rumit",
+        ],
+        preferredChannels: ["Instagram", "WhatsApp", "TikTok"],
+        decisionTriggers:
+          "Biaya bulanan transparan, bisa dicoba cepat oleh staf, dan ada pendampingan saat awal pakai.",
+      },
       primaryLanguage: "id",
-      archetypeId: "witty_neighbor",
+      archetypeId: "sincerity",
       voiceDimensions: {
         formality: 4,
         humor: 3,

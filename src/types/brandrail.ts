@@ -5,20 +5,32 @@ export type OutputLanguage = "id" | "en" | "both";
 export type PlanTier = "free" | "pro";
 
 export type ArchetypeId =
-  | "trusted_expert"
-  | "witty_neighbor"
-  | "bold_challenger"
-  | "empathetic_guide";
+  | "sincerity"
+  | "excitement"
+  | "competence"
+  | "sophistication"
+  | "ruggedness";
 
 export interface VoiceDimensions {
-  /** 1 = Formal, 5 = Kasual / Santai */
+  /** NN/g Dimension 1: 1 = Formal, 5 = Casual */
   formality: number;
-  /** 1 = Serius, 5 = Humoris / Playful */
+  /** NN/g Dimension 2: 1 = Serious, 5 = Funny */
   humor: number;
-  /** 1 = Tenang / Objektif, 5 = Antusias / Ekspresif */
+  /** NN/g Dimension 3: 1 = Matter-of-fact, 5 = Enthusiastic */
   enthusiasm: number;
-  /** 1 = Hormat / Melayani, 5 = Tegas / Blak-blakan */
+  /** NN/g Dimension 4: 1 = Respectful, 5 = Irreverent */
   directness: number;
+}
+
+export interface UserPersona {
+  personaName: string;
+  roleOrSegment: string;
+  ageRange: string;
+  location: string;
+  goals: string[];
+  painPoints: string[];
+  preferredChannels: string[];
+  decisionTriggers: string;
 }
 
 export interface VoicePillar {
@@ -57,10 +69,15 @@ export interface ForbiddenWord {
   createdAt: string;
 }
 
-export type ContentFormat = "video_script" | "carousel" | "single_post";
+export type ContentFormat =
+  | "video_script"
+  | "carousel"
+  | "single_post"
+  | "caption";
 
 export interface VideoScriptSegment {
-  section: "Hook (0-3s)" | "Retention Body" | "CTA";
+  timecode?: string;
+  section: string;
   visualCue: string;
   audioVoiceover: string;
 }
@@ -79,10 +96,18 @@ export interface SinglePostOutput {
   hashtags: string[];
 }
 
+export interface CaptionOutput {
+  hook: string;
+  body: string;
+  cta: string;
+  hashtags: string[];
+}
+
 export type GeneratedPayload =
   | {
       format: "video_script";
       title: string;
+      durationSeconds?: number;
       segments: VideoScriptSegment[];
     }
   | {
@@ -95,6 +120,11 @@ export type GeneratedPayload =
       format: "single_post";
       title: string;
       post: SinglePostOutput;
+    }
+  | {
+      format: "caption";
+      title: string;
+      caption: CaptionOutput;
     };
 
 export type ContentStatus = "draft" | "scheduled" | "published";
@@ -118,6 +148,7 @@ export interface BrandProfile {
   name: string;
   description: string;
   targetAudience: string;
+  userPersona?: UserPersona;
   primaryLanguage: OutputLanguage;
   archetypeId: ArchetypeId | null;
   voiceDimensions: VoiceDimensions;

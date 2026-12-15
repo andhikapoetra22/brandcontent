@@ -96,15 +96,25 @@ export async function POST(req: NextRequest) {
         ? forbiddenWords.map((f) => `- "${f.term}"`).join("\n")
         : "None.";
 
+    const personaContext = brand.userPersona
+      ? [
+          `Persona: ${brand.userPersona.personaName} (${brand.userPersona.roleOrSegment})`,
+          `Goals: ${brand.userPersona.goals.join("; ")}`,
+          `Pain Points: ${brand.userPersona.painPoints.join("; ")}`,
+          `Decision Triggers: ${brand.userPersona.decisionTriggers}`,
+        ].join("\n")
+      : `Target Audience: ${brand.targetAudience}`;
+
     const systemInstruction = [
       `You are a strict Brand Voice & Editorial Auditor for "${brand.name}".`,
       `Business: ${brand.description}`,
-      `Target Audience: ${brand.targetAudience}`,
-      `Voice Dimensions (1-5 scale):`,
+      `Brand Personality (Aaker): ${brand.archetypeId || "custom"}`,
+      personaContext,
+      `NN/g Voice Dimensions (1-5 scale):`,
       `- Formal (1) vs Casual (5): ${brand.voiceDimensions.formality}/5`,
-      `- Serious (1) vs Playful (5): ${brand.voiceDimensions.humor}/5`,
-      `- Calm/Objective (1) vs Enthusiastic (5): ${brand.voiceDimensions.enthusiasm}/5`,
-      `- Respectful/Serving (1) vs Direct/Assertive (5): ${brand.voiceDimensions.directness}/5`,
+      `- Serious (1) vs Funny (5): ${brand.voiceDimensions.humor}/5`,
+      `- Matter-of-fact (1) vs Enthusiastic (5): ${brand.voiceDimensions.enthusiasm}/5`,
+      `- Respectful (1) vs Irreverent (5): ${brand.voiceDimensions.directness}/5`,
       `Voice Pillars:\n${pillarsBlock}`,
       `Preferred Terminology:\n${glossaryBlock}`,
       `Forbidden Words (NEVER use in rewrite):\n${forbiddenBlock}`,

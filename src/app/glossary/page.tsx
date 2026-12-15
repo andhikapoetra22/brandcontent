@@ -395,15 +395,15 @@ export default function GlossaryPage() {
                 className="text-base font-semibold text-ink"
               >
                 {activeTab === "terminology"
-                  ? "Add terminology pair"
+                  ? t.modals.glossary.addTermTitle
                   : activeTab === "key_messages"
-                  ? "Add key message"
-                  : "Add to forbidden list"}
+                  ? t.modals.glossary.addMessageTitle
+                  : t.modals.glossary.addForbiddenTitle}
               </h2>
               <button
                 type="button"
                 onClick={() => setShowAddForm(false)}
-                aria-label="Close modal"
+                aria-label={t.modals.close}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-subtle hover:text-ink"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -417,7 +417,7 @@ export default function GlossaryPage() {
                     htmlFor="gloss-preferred-input"
                     className="mb-1.5 block text-xs font-medium text-muted"
                   >
-                    Preferred term
+                    {t.modals.glossary.preferredLabel}
                   </label>
                   <input
                     id="gloss-preferred-input"
@@ -425,7 +425,7 @@ export default function GlossaryPage() {
                     required
                     value={preferredTerm}
                     onChange={(e) => setPreferredTerm(e.target.value)}
-                    placeholder="e.g. Rekan Mitra"
+                    placeholder={t.modals.glossary.preferredPlaceholder}
                     className="h-10 w-full rounded-lg border border-control bg-white px-3.5 text-sm text-ink focus:border-rail"
                   />
                 </div>
@@ -434,7 +434,7 @@ export default function GlossaryPage() {
                     htmlFor="gloss-avoided-input"
                     className="mb-1.5 block text-xs font-medium text-muted"
                   >
-                    Avoided term
+                    {t.modals.glossary.avoidedLabel}
                   </label>
                   <input
                     id="gloss-avoided-input"
@@ -442,7 +442,7 @@ export default function GlossaryPage() {
                     required
                     value={avoidedTerm}
                     onChange={(e) => setAvoidedTerm(e.target.value)}
-                    placeholder="e.g. User"
+                    placeholder={t.modals.glossary.avoidedPlaceholder}
                     className="h-10 w-full rounded-lg border border-control bg-white px-3.5 text-sm text-ink focus:border-rail"
                   />
                 </div>
@@ -451,14 +451,14 @@ export default function GlossaryPage() {
                     htmlFor="gloss-context-input"
                     className="mb-1.5 block text-xs font-medium text-muted"
                   >
-                    Context note
+                    {t.modals.glossary.contextLabel}
                   </label>
                   <textarea
                     id="gloss-context-input"
                     rows={2}
                     value={contextNote}
                     onChange={(e) => setContextNote(e.target.value)}
-                    placeholder="When and why to use this term..."
+                    placeholder={t.modals.glossary.contextPlaceholder}
                     className="w-full rounded-lg border border-control bg-white px-3.5 py-2 text-sm text-ink focus:border-rail"
                   />
                 </div>
@@ -468,13 +468,13 @@ export default function GlossaryPage() {
                     onClick={() => setShowAddForm(false)}
                     className="h-9 rounded-lg border border-hairline bg-white px-4 text-xs font-medium text-ink hover:bg-subtle"
                   >
-                    Cancel
+                    {t.modals.cancel}
                   </button>
                   <button
                     type="submit"
                     className="h-9 rounded-lg bg-rail px-4 text-xs font-medium text-white hover:bg-rail-hover"
                   >
-                    Save term
+                    {t.modals.glossary.saveTermBtn}
                   </button>
                 </div>
               </form>
@@ -487,7 +487,7 @@ export default function GlossaryPage() {
                     htmlFor="msg-title-input"
                     className="mb-1.5 block text-xs font-medium text-muted"
                   >
-                    Title
+                    {t.modals.glossary.msgTitleLabel}
                   </label>
                   <input
                     id="msg-title-input"
@@ -495,7 +495,7 @@ export default function GlossaryPage() {
                     required
                     value={msgTitle}
                     onChange={(e) => setMsgTitle(e.target.value)}
-                    placeholder="e.g. Tutup Buku 5 Menit"
+                    placeholder={t.modals.glossary.msgTitlePlaceholder}
                     className="h-10 w-full rounded-lg border border-control bg-white px-3.5 text-sm text-ink focus:border-rail"
                   />
                 </div>
@@ -504,7 +504,7 @@ export default function GlossaryPage() {
                     htmlFor="msg-detail-input"
                     className="mb-1.5 block text-xs font-medium text-muted"
                   >
-                    Message detail
+                    {t.modals.glossary.msgDetailLabel}
                   </label>
                   <textarea
                     id="msg-detail-input"
@@ -512,7 +512,7 @@ export default function GlossaryPage() {
                     required
                     value={msgDetail}
                     onChange={(e) => setMsgDetail(e.target.value)}
-                    placeholder="Core selling point to inject in Content Studio..."
+                    placeholder={t.modals.glossary.msgDetailPlaceholder}
                     className="w-full rounded-lg border border-control bg-white px-3.5 py-2 text-sm text-ink focus:border-rail"
                   />
                 </div>
@@ -522,13 +522,13 @@ export default function GlossaryPage() {
                     onClick={() => setShowAddForm(false)}
                     className="h-9 rounded-lg border border-hairline bg-white px-4 text-xs font-medium text-ink hover:bg-subtle"
                   >
-                    Cancel
+                    {t.modals.cancel}
                   </button>
                   <button
                     type="submit"
                     className="h-9 rounded-lg bg-rail px-4 text-xs font-medium text-white hover:bg-rail-hover"
                   >
-                    Save message
+                    {t.modals.glossary.saveMessageBtn}
                   </button>
                 </div>
               </form>
@@ -541,7 +541,7 @@ export default function GlossaryPage() {
                     htmlFor="forbidden-term-input"
                     className="mb-1.5 block text-xs font-medium text-muted"
                   >
-                    Forbidden word or phrase
+                    {t.modals.glossary.forbiddenLabel}
                   </label>
                   <input
                     id="forbidden-term-input"
@@ -549,7 +549,7 @@ export default function GlossaryPage() {
                     required
                     value={forbiddenTerm}
                     onChange={(e) => setForbiddenTerm(e.target.value)}
-                    placeholder="e.g. dijamin 100%, termurah"
+                    placeholder={t.modals.glossary.forbiddenPlaceholder}
                     className="h-10 w-full rounded-lg border border-control bg-white px-3.5 text-sm text-ink focus:border-rail"
                   />
                 </div>
@@ -558,14 +558,14 @@ export default function GlossaryPage() {
                     htmlFor="forbidden-reason-input"
                     className="mb-1.5 block text-xs font-medium text-muted"
                   >
-                    Policy reason
+                    {t.modals.glossary.reasonLabel}
                   </label>
                   <textarea
                     id="forbidden-reason-input"
                     rows={2}
                     value={forbiddenReason}
                     onChange={(e) => setForbiddenReason(e.target.value)}
-                    placeholder="Why this phrase is blocked..."
+                    placeholder={t.modals.glossary.reasonPlaceholder}
                     className="w-full rounded-lg border border-control bg-white px-3.5 py-2 text-sm text-ink focus:border-rail"
                   />
                 </div>
@@ -575,13 +575,13 @@ export default function GlossaryPage() {
                     onClick={() => setShowAddForm(false)}
                     className="h-9 rounded-lg border border-hairline bg-white px-4 text-xs font-medium text-ink hover:bg-subtle"
                   >
-                    Cancel
+                    {t.modals.cancel}
                   </button>
                   <button
                     type="submit"
                     className="h-9 rounded-lg bg-rail px-4 text-xs font-medium text-white hover:bg-rail-hover"
                   >
-                    Add to list
+                    {t.modals.glossary.addListBtn}
                   </button>
                 </div>
               </form>
@@ -606,10 +606,10 @@ export default function GlossaryPage() {
             <table className="w-full min-w-[580px] border-collapse text-left text-[14px]">
               <thead>
                 <tr className="border-b border-hairline bg-subtle/60 text-xs font-medium text-muted">
-                  <th className="w-52 px-5 py-3">Preferred</th>
-                  <th className="w-44 px-5 py-3">Avoid</th>
-                  <th className="px-5 py-3">Context note</th>
-                  <th className="w-24 px-5 py-3 text-right">Actions</th>
+                  <th className="w-52 px-5 py-3">{t.modals.glossary.colPreferred}</th>
+                  <th className="w-44 px-5 py-3">{t.modals.glossary.colAvoid}</th>
+                  <th className="px-5 py-3">{t.modals.glossary.colContext}</th>
+                  <th className="w-24 px-5 py-3 text-right">{t.modals.glossary.colActions}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-hairline">
@@ -759,9 +759,9 @@ export default function GlossaryPage() {
             <table className="w-full min-w-[540px] border-collapse text-left text-[14px]">
               <thead>
                 <tr className="border-b border-hairline bg-subtle/60 text-xs font-medium text-muted">
-                  <th className="w-60 px-5 py-3">Title</th>
-                  <th className="px-5 py-3">Message detail</th>
-                  <th className="w-24 px-5 py-3 text-right">Actions</th>
+                  <th className="w-60 px-5 py-3">{t.modals.glossary.colTitle}</th>
+                  <th className="px-5 py-3">{t.modals.glossary.colDetail}</th>
+                  <th className="w-24 px-5 py-3 text-right">{t.modals.glossary.colActions}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-hairline">
@@ -889,9 +889,9 @@ export default function GlossaryPage() {
             <table className="w-full min-w-[480px] border-collapse text-left text-[14px]">
               <thead>
                 <tr className="border-b border-hairline bg-subtle/60 text-xs font-medium text-muted">
-                  <th className="w-56 px-5 py-3">Blocked phrase</th>
-                  <th className="px-5 py-3">Policy reason</th>
-                  <th className="w-20 px-5 py-3 text-right">Remove</th>
+                  <th className="w-56 px-5 py-3">{t.modals.glossary.colBlocked}</th>
+                  <th className="px-5 py-3">{t.modals.glossary.colReason}</th>
+                  <th className="w-20 px-5 py-3 text-right">{t.modals.glossary.colRemove}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-hairline">

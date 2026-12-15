@@ -7,7 +7,8 @@ import { useBrandRail } from "@/context/brandrail-context";
 import { OutputLanguage } from "@/types/brandrail";
 
 export function NewBrandModal() {
-  const { newBrandModalOpen, closeNewBrandModal, createBrand } = useBrandRail();
+  const { newBrandModalOpen, closeNewBrandModal, createBrand, t } =
+    useBrandRail();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [targetAudience, setTargetAudience] = useState("");
@@ -28,7 +29,7 @@ export function NewBrandModal() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !description.trim()) {
-      setError("Nama brand dan deskripsi bisnis wajib diisi.");
+      setError(t.modals.newBrand.errorRequired);
       return;
     }
 
@@ -63,16 +64,16 @@ export function NewBrandModal() {
         <div className="flex items-center justify-between border-b border-hairline px-5 py-4 sm:px-6">
           <div>
             <h2 id="new-brand-title" className="text-base font-semibold text-ink">
-              Buat Brand Profile Baru
+              {t.modals.newBrand.title}
             </h2>
             <p className="text-xs text-muted">
-              Setiap brand memiliki Brand DNA, Glossary, dan Guardrails terpisah.
+              {t.modals.newBrand.subtitle}
             </p>
           </div>
           <button
             type="button"
             onClick={closeNewBrandModal}
-            aria-label="Close new brand modal"
+            aria-label={t.modals.close}
             className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-muted hover:bg-gray-100 hover:text-ink"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -85,14 +86,14 @@ export function NewBrandModal() {
               htmlFor="new-brand-name"
               className="mb-1.5 block text-xs font-medium text-ink"
             >
-              Nama Brand
+              {t.modals.newBrand.nameLabel}
             </label>
             <input
               id="new-brand-name"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Contoh: Kopi Senja, Karsa Studio"
+              placeholder={t.modals.newBrand.namePlaceholder}
               className="w-full rounded-lg border border-control bg-white px-3 py-2.5 text-sm text-ink transition focus:border-ink"
             />
           </div>
@@ -102,14 +103,14 @@ export function NewBrandModal() {
               htmlFor="new-brand-desc"
               className="mb-1.5 block text-xs font-medium text-ink"
             >
-              Deskripsi Bisnis & Produk
+              {t.modals.newBrand.descLabel}
             </label>
             <textarea
               id="new-brand-desc"
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Jelaskan produk utama, keunggulan, dan nilai jual brand..."
+              placeholder={t.modals.newBrand.descPlaceholder}
               className="w-full rounded-lg border border-control bg-white px-3 py-2.5 text-sm text-ink transition focus:border-ink"
             />
           </div>
@@ -120,14 +121,14 @@ export function NewBrandModal() {
                 htmlFor="new-brand-audience"
                 className="mb-1.5 block text-xs font-medium text-ink"
               >
-                Target Audiens
+                {t.modals.newBrand.audienceLabel}
               </label>
               <input
                 id="new-brand-audience"
                 type="text"
                 value={targetAudience}
                 onChange={(e) => setTargetAudience(e.target.value)}
-                placeholder="Contoh: Pemilik kedai kopi 25-35 thn"
+                placeholder={t.modals.newBrand.audiencePlaceholder}
                 className="w-full rounded-lg border border-control bg-white px-3 py-2.5 text-sm text-ink transition focus:border-ink"
               />
             </div>
@@ -137,17 +138,17 @@ export function NewBrandModal() {
                 htmlFor="new-brand-lang"
                 className="mb-1.5 block text-xs font-medium text-ink"
               >
-                Bahasa Output Utama
+                {t.modals.newBrand.langLabel}
               </label>
               <LanguageSelect
                 id="new-brand-lang"
                 value={primaryLanguage}
                 onChange={setPrimaryLanguage}
-                menuHeader="Bahasa Output Utama"
+                menuHeader={t.modals.newBrand.langLabel}
                 options={[
-                  { value: "id", label: "Indonesian" },
-                  { value: "en", label: "English" },
-                  { value: "both", label: "English & Indonesian" },
+                  { value: "id", label: t.brandDna.langIndonesian },
+                  { value: "en", label: t.brandDna.langEnglish },
+                  { value: "both", label: t.brandDna.langBoth },
                 ]}
               />
             </div>
@@ -168,14 +169,14 @@ export function NewBrandModal() {
               onClick={closeNewBrandModal}
               className="min-h-[44px] rounded-lg border border-control px-4 py-2 text-sm font-medium text-ink hover:bg-gray-50"
             >
-              Batal
+              {t.modals.cancel}
             </button>
             <button
               type="submit"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-ink px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 active:bg-black"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-rail px-4 py-2 text-sm font-medium text-white hover:bg-rail-hover"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Simpan Brand
+              {t.modals.newBrand.saveBtn}
             </button>
           </div>
         </form>

@@ -3,103 +3,144 @@ import { ArchetypeId, OutputLanguage, VoiceDimensions } from "@/types/brandrail"
 export interface BrandArchetypePreset {
   id: ArchetypeId;
   name: string;
+  nameId: string;
+  facetsEn: string[];
+  facetsId: string[];
   subtitleId: string;
   subtitleEn: string;
-  badge: string;
   dimensions: VoiceDimensions;
 }
 
+/**
+ * Jennifer Aaker (1997) - Dimensions of Brand Personality
+ */
 export const BRAND_ARCHETYPES: BrandArchetypePreset[] = [
   {
-    id: "trusted_expert",
-    name: "The Trusted Expert",
-    subtitleId: "Kredibel, jernih, terstruktur, dan berbasis keahlian.",
-    subtitleEn: "Credible, clear, structured, and authoritative.",
-    badge: "Kredibel",
+    id: "sincerity",
+    name: "Sincerity",
+    nameId: "Sincerity (Ketulusan)",
+    facetsEn: ["Down-to-Earth", "Honest", "Wholesome", "Cheerful"],
+    facetsId: ["Membumi", "Jujur", "Tulus", "Ceria & Ramah"],
+    subtitleEn:
+      "Down-to-earth, family-oriented, honest, real, wholesome, original, and friendly.",
+    subtitleId:
+      "Membumi, jujur, tulus, apa adanya, orisinal, hangat, dan bersahabat.",
+    dimensions: {
+      formality: 4,
+      humor: 3,
+      enthusiasm: 3,
+      directness: 1,
+    },
+  },
+  {
+    id: "excitement",
+    name: "Excitement",
+    nameId: "Excitement (Antusiasme)",
+    facetsEn: ["Daring", "Spirited", "Imaginative", "Up-to-date"],
+    facetsId: ["Berani", "Bersemangat", "Imajinatif", "Kekinian"],
+    subtitleEn:
+      "Daring, trendy, spirited, cool, young, imaginative, unique, independent, and contemporary.",
+    subtitleId:
+      "Berani, trendi, penuh semangat, muda, imajinatif, unik, mandiri, dan relevan masa kini.",
+    dimensions: {
+      formality: 4,
+      humor: 4,
+      enthusiasm: 5,
+      directness: 3,
+    },
+  },
+  {
+    id: "competence",
+    name: "Competence",
+    nameId: "Competence (Kompetensi)",
+    facetsEn: ["Reliable", "Intelligent", "Successful"],
+    facetsId: ["Andal", "Cerdas", "Berhasil & Percaya Diri"],
+    subtitleEn:
+      "Reliable, hard-working, secure, intelligent, technical, corporate, leader, and confident.",
+    subtitleId:
+      "Andal, pekerja keras, aman, cerdas, terstruktur, kredibel, dan percaya diri.",
     dimensions: {
       formality: 2,
       humor: 1,
       enthusiasm: 2,
-      directness: 3,
+      directness: 1,
     },
   },
   {
-    id: "witty_neighbor",
-    name: "The Witty Neighbor",
-    subtitleId: "Hangat, akrab, ringan, dan punya selera humor halus.",
-    subtitleEn: "Warm, conversational, lightly humorous.",
-    badge: "Akrab",
+    id: "sophistication",
+    name: "Sophistication",
+    nameId: "Sophistication (Elegan)",
+    facetsEn: ["Upper Class", "Charming"],
+    facetsId: ["Kelas Atas", "Menawan & Halus"],
+    subtitleEn:
+      "Upper class, glamorous, good-looking, charming, refined, and smooth.",
+    subtitleId:
+      "Eksklusif, elegan, berkelas, menawan, rapi, dan berwibawa halus.",
     dimensions: {
-      formality: 4,
-      humor: 4,
-      enthusiasm: 4,
-      directness: 3,
-    },
-  },
-  {
-    id: "bold_challenger",
-    name: "The Bold Challenger",
-    subtitleId: "Lugas, tajam, berani menantang kebiasaan lama.",
-    subtitleEn: "Direct, punchy, contrarian.",
-    badge: "Tegas",
-    dimensions: {
-      formality: 3,
-      humor: 2,
-      enthusiasm: 4,
-      directness: 5,
-    },
-  },
-  {
-    id: "empathetic_guide",
-    name: "The Empathetic Guide",
-    subtitleId: "Suportif, tenang, menenangkan kekhawatiran pelanggan.",
-    subtitleEn: "Supportive, calm, reassuring.",
-    badge: "Empatik",
-    dimensions: {
-      formality: 3,
-      humor: 2,
+      formality: 1,
+      humor: 1,
       enthusiasm: 2,
       directness: 1,
+    },
+  },
+  {
+    id: "ruggedness",
+    name: "Ruggedness",
+    nameId: "Ruggedness (Ketangguhan)",
+    facetsEn: ["Outdoorsy", "Tough"],
+    facetsId: ["Petualang", "Tangguh"],
+    subtitleEn:
+      "Outdoorsy, bold, tough, resilient, and built for real-world grit.",
+    subtitleId:
+      "Tangguh, berani, lugas, tahan banting, dan berjiwa petualang.",
+    dimensions: {
+      formality: 3,
+      humor: 2,
+      enthusiasm: 3,
+      directness: 4,
     },
   },
 ];
 
 export interface VoiceSliderConfig {
   key: keyof VoiceDimensions;
-  leftLabel: string;
-  rightLabel: string;
-  leftTag: string;
-  rightTag: string;
+  leftLabelEn: string;
+  rightLabelEn: string;
+  leftLabelId: string;
+  rightLabelId: string;
 }
 
+/**
+ * Nielsen Norman Group (NN/g) - The Four Dimensions of Tone of Voice
+ */
 export const VOICE_SLIDERS: VoiceSliderConfig[] = [
   {
     key: "formality",
-    leftLabel: "Formal",
-    rightLabel: "Kasual / Santai",
-    leftTag: "1 · Profesional & Baku",
-    rightTag: "5 · Hangat & Percakapan",
+    leftLabelEn: "Formal",
+    rightLabelEn: "Casual",
+    leftLabelId: "Formal",
+    rightLabelId: "Kasual",
   },
   {
     key: "humor",
-    leftLabel: "Serius",
-    rightLabel: "Humoris / Playful",
-    leftTag: "1 · Lurus & Faktual",
-    rightTag: "5 · Cerdas & Playful",
+    leftLabelEn: "Serious",
+    rightLabelEn: "Funny",
+    leftLabelId: "Serius",
+    rightLabelId: "Humoris",
   },
   {
     key: "enthusiasm",
-    leftLabel: "Tenang / Objektif",
-    rightLabel: "Antusias / Ekspresif",
-    leftTag: "1 · Kalem & Terukur",
-    rightTag: "5 · Energik & Ekspresif",
+    leftLabelEn: "Matter-of-fact",
+    rightLabelEn: "Enthusiastic",
+    leftLabelId: "Objektif",
+    rightLabelId: "Antusias",
   },
   {
     key: "directness",
-    leftLabel: "Hormat / Melayani",
-    rightLabel: "Tegas / Blak-blakan",
-    leftTag: "1 · Lembut & Akomodatif",
-    rightTag: "5 · Lugas & To-the-point",
+    leftLabelEn: "Respectful",
+    rightLabelEn: "Irreverent",
+    leftLabelId: "Santun",
+    rightLabelId: "Blak-blakan",
   },
 ];
 
@@ -213,21 +254,21 @@ export function generateInstantVoicePreview(
     return [
       {
         id: "promo",
-        category: "1 · Product Promo Hook",
+        category: "Product promo hook",
         headline: promoOpener,
         body: `${promoWit} ${promoClose}`,
         toneTags: [`Formality ${dimensions.formality}/5`, `Directness ${dimensions.directness}/5`],
       },
       {
         id: "tip",
-        category: "2 · Educational Tip",
+        category: "Educational tip",
         headline: tipLead,
         body: `${tipBody} ${tipFlavor}`,
         toneTags: [`Humor ${dimensions.humor}/5`, `Enthusiasm ${dimensions.enthusiasm}/5`],
       },
       {
         id: "apology",
-        category: "3 · Delay / Apology Response",
+        category: "Delay apology",
         headline: apologyGreeting,
         body: `${apologyAction} ${apologyClosing}`,
         toneTags: [`Formality ${dimensions.formality}/5`, `Directness ${dimensions.directness}/5`],
@@ -320,7 +361,7 @@ export function generateInstantVoicePreview(
   return [
     {
       id: "promo",
-      category: "1 · Hook Promo Produk",
+      category: "Hook promo produk",
       headline: idPromoHeadline,
       body: `${idPromoMiddle} ${idPromoClose}`,
       toneTags: [
@@ -330,7 +371,7 @@ export function generateInstantVoicePreview(
     },
     {
       id: "tip",
-      category: "2 · Tips Edukatif",
+      category: "Tips edukatif",
       headline: idTipHeadline,
       body: `${idTipCore} ${idTipTail}`,
       toneTags: [
@@ -340,7 +381,7 @@ export function generateInstantVoicePreview(
     },
     {
       id: "apology",
-      category: "3 · Respons Keterlambatan / Maaf",
+      category: "Respons keterlambatan",
       headline: idApologyHeadline,
       body: `${idApologyMiddle} ${idApologyTail}`,
       toneTags: [

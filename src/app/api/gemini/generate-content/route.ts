@@ -25,14 +25,12 @@ function getSchemaForFormat(format: ContentFormat): Schema {
           items: {
             type: Type.OBJECT,
             properties: {
-              section: {
-                type: Type.STRING,
-                enum: ["Hook (0-3s)", "Retention Body", "CTA"],
-              },
+              timecode: { type: Type.STRING },
+              section: { type: Type.STRING },
               visualCue: { type: Type.STRING },
               audioVoiceover: { type: Type.STRING },
             },
-            required: ["section", "visualCue", "audioVoiceover"],
+            required: ["timecode", "section", "visualCue", "audioVoiceover"],
           },
         },
       },
@@ -68,6 +66,23 @@ function getSchemaForFormat(format: ContentFormat): Schema {
         },
       },
       required: ["title", "caption", "slides"],
+    };
+  }
+
+  if (format === "caption") {
+    return {
+      type: Type.OBJECT,
+      properties: {
+        title: { type: Type.STRING },
+        hook: { type: Type.STRING },
+        body: { type: Type.STRING },
+        cta: { type: Type.STRING },
+        hashtags: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
+        },
+      },
+      required: ["title", "hook", "body", "cta", "hashtags"],
     };
   }
 
@@ -116,6 +131,8 @@ export async function POST(req: NextRequest) {
       selectedKeyMessages?: KeyMessage[];
       forbiddenWords?: ForbiddenWord[];
       targetLanguage?: CopyLanguage;
+      durationSeconds?: number;
+      slideCount?: number;
     };
 
     if (!body?.brand || !body?.format || !body?.brief?.trim()) {
@@ -133,7 +150,10 @@ export async function POST(req: NextRequest) {
       body.forbiddenWords ?? [],
       body.targetLanguage
     );
-    const userPrompt = buildContentStudioUserPrompt(body.format, body.brief);
+    const userPrompt = buildContentStudioUserPrompt(body.format, body.brief, {
+      durationSeconds: body.durationSeconds,
+      slideCount: body.slideCount,
+    });
 
     const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.6-flash";
 
@@ -160,6 +180,7 @@ export async function POST(req: NextRequest) {
       payload = {
         format: "video_script",
         title: parsed.title ?? "Video Script",
+        durationSeconds: body.durationSeconds,
         segments: Array.isArray(parsed.segments) ? parsed.segments : [],
       };
     } else if (body.format === "carousel") {
@@ -168,6 +189,17 @@ export async function POST(req: NextRequest) {
         title: parsed.title ?? "Carousel Deck",
         caption: parsed.caption ?? "",
         slides: Array.isArray(parsed.slides) ? parsed.slides : [],
+      };
+    } else if (body.format === "caption") {
+      payload = {
+        format: "caption",
+        title: parsed.title ?? "Caption",
+        caption: {
+          hook: parsed.hook ?? "",
+          body: parsed.body ?? "",
+          cta: parsed.cta ?? "",
+          hashtags: Array.isArray(parsed.hashtags) ? parsed.hashtags : [],
+        },
       };
     } else {
       const hooks: string[] = Array.isArray(parsed.alternativeHooks)

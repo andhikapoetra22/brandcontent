@@ -58,6 +58,15 @@ export function extractPayloadStrings(payload: GeneratedPayload): string[] {
       ]),
     ];
   }
+  if (payload.format === "caption") {
+    return [
+      payload.title,
+      payload.caption.hook,
+      payload.caption.body,
+      payload.caption.cta,
+      ...payload.caption.hashtags,
+    ];
+  }
   return [
     payload.title,
     payload.post.mainCopy,
@@ -191,13 +200,15 @@ function matchCaseReplacement(original: string, replacement: string): string {
 function autoFixString(
   text: string,
   glossaryTerms: GlossaryTerm[],
-  forbiddenWords: ForbiddenWord[]
+  forbiddenWords: ForbiddenWord[],
+  ignoredIds: string[] = []
 ): string {
   let result = text;
+  const ignoredSet = new Set(ignoredIds);
 
-  const sortedGlossary = [...glossaryTerms].sort(
-    (a, b) => b.avoidedTerm.length - a.avoidedTerm.length
-  );
+  const sortedGlossary = [...glossaryTerms]
+    .filter((gt) => !ignoredSet.has(`gloss-${gt.id}`))
+    .sort((a, b) => b.avoidedTerm.length - a.avoidedTerm.length);
   for (const gt of sortedGlossary) {
     const regex = buildTermRegex(gt.avoidedTerm);
     if (!regex) continue;
@@ -206,9 +217,9 @@ function autoFixString(
     );
   }
 
-  const sortedForbidden = [...forbiddenWords].sort(
-    (a, b) => b.term.length - a.term.length
-  );
+  const sortedForbidden = [...forbiddenWords]
+    .filter((fw) => !ignoredSet.has(`forb-${fw.id}`))
+    .sort((a, b) => b.term.length - a.term.length);
   for (const fw of sortedForbidden) {
     const regex = buildTermRegex(fw.term);
     if (!regex) continue;
@@ -228,22 +239,26 @@ function autoFixString(
 export function autoFixText(
   text: string,
   glossaryTerms: GlossaryTerm[],
-  forbiddenWords: ForbiddenWord[]
+  forbiddenWords: ForbiddenWord[],
+  ignoredIds: string[] = []
 ): string {
-  return autoFixString(text, glossaryTerms, forbiddenWords);
+  return autoFixString(text, glossaryTerms, forbiddenWords, ignoredIds);
 }
 
 export function autoFixPayload(
   payload: GeneratedPayload,
   glossaryTerms: GlossaryTerm[],
-  forbiddenWords: ForbiddenWord[]
+  forbiddenWords: ForbiddenWord[],
+  ignoredIds: string[] = []
 ): GeneratedPayload {
-  const fix = (s: string) => autoFixString(s, glossaryTerms, forbiddenWords);
+  const fix = (s: string) =>
+    autoFixString(s, glossaryTerms, forbiddenWords, ignoredIds);
 
   if (payload.format === "video_script") {
     return {
       format: "video_script",
       title: fix(payload.title),
+      durationSeconds: payload.durationSeconds,
       segments: payload.segments.map((seg) => ({
         ...seg,
         visualCue: fix(seg.visualCue),
@@ -263,6 +278,19 @@ export function autoFixPayload(
         body: fix(slide.body),
         visualDirection: fix(slide.visualDirection),
       })),
+    };
+  }
+
+  if (payload.format === "caption") {
+    return {
+      format: "caption",
+      title: fix(payload.title),
+      caption: {
+        hook: fix(payload.caption.hook),
+        body: fix(payload.caption.body),
+        cta: fix(payload.caption.cta),
+        hashtags: payload.caption.hashtags.map((tag) => fix(tag)),
+      },
     };
   }
 

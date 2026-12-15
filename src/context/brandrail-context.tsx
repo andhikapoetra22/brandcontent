@@ -361,7 +361,7 @@ export function BrandRailProvider({
         description: input.description.trim(),
         targetAudience: input.targetAudience.trim(),
         primaryLanguage: input.primaryLanguage,
-        archetypeId: "trusted_expert",
+        archetypeId: "competence",
         voiceDimensions: {
           formality: 3,
           humor: 2,

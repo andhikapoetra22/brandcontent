@@ -10,11 +10,29 @@ import {
 export function describeVoiceDimensions(brand: BrandProfile): string {
   const { formality, humor, enthusiasm, directness } = brand.voiceDimensions;
   return [
-    `- Formality (1=Formal, 5=Kasual/Santai): ${formality}/5`,
-    `- Humor (1=Serius, 5=Humoris/Playful): ${humor}/5`,
-    `- Enthusiasm (1=Tenang/Objektif, 5=Antusias/Ekspresif): ${enthusiasm}/5`,
-    `- Directness (1=Hormat/Melayani, 5=Tegas/Blak-blakan): ${directness}/5`,
+    `- Formal (1) vs Casual (5): ${formality}/5`,
+    `- Serious (1) vs Funny (5): ${humor}/5`,
+    `- Matter-of-fact (1) vs Enthusiastic (5): ${enthusiasm}/5`,
+    `- Respectful (1) vs Irreverent (5): ${directness}/5`,
   ].join("\n");
+}
+
+export function describeUserPersona(brand: BrandProfile): string {
+  const p = brand.userPersona;
+  if (!p) return `Target Audience: ${brand.targetAudience}`;
+  const lines = [
+    `Persona: ${p.personaName || "Primary Audience"} (${p.roleOrSegment || brand.targetAudience})`,
+    p.ageRange || p.location
+      ? `Demographics: ${[p.ageRange, p.location].filter(Boolean).join(", ")}`
+      : null,
+    p.goals.length > 0 ? `Goals: ${p.goals.join("; ")}` : null,
+    p.painPoints.length > 0 ? `Pain Points: ${p.painPoints.join("; ")}` : null,
+    p.preferredChannels.length > 0
+      ? `Preferred Channels: ${p.preferredChannels.join(", ")}`
+      : null,
+    p.decisionTriggers ? `Decision Triggers: ${p.decisionTriggers}` : null,
+  ].filter(Boolean);
+  return lines.join("\n");
 }
 
 export function buildBrandPillarsPrompt(brand: BrandProfile): string {
@@ -30,10 +48,11 @@ Generate 3 distinct, actionable Brand Voice Pillars for the following brand.
 
 Brand Name: ${brand.name}
 Business & Product Description: ${brand.description}
-Target Audience: ${brand.targetAudience}
+Brand Personality (Aaker): ${brand.archetypeId || "custom"}
+${describeUserPersona(brand)}
 Primary Output Language: ${langLabel}
 
-Voice Dimension Scores (1-5):
+NN/g Voice Dimension Scores (1-5):
 ${describeVoiceDimensions(brand)}
 
 Requirements:
@@ -94,13 +113,14 @@ export function buildContentStudioSystemInstruction(
 
   return `You are the dedicated Brand Copywriter & Guardrail Enforcer for "${brand.name}".
 
-=== BRAND IDENTITY ===
+=== BRAND IDENTITY & USER PERSONA ===
 Brand Name: ${brand.name}
 Business & Product: ${brand.description}
-Target Audience: ${brand.targetAudience}
+Brand Personality (Aaker): ${brand.archetypeId || "custom"}
+${describeUserPersona(brand)}
 Language Directive: ${langInstruction}
 
-=== VOICE DIMENSION CALIBRATION (1-5 SCALE) ===
+=== NN/g VOICE DIMENSION CALIBRATION (1-5 SCALE) ===
 ${describeVoiceDimensions(brand)}
 
 === BRAND VOICE PILLARS (ON-BRAND VS OFF-BRAND) ===
@@ -122,39 +142,82 @@ ${forbiddenBlock}
 - Ensure the copy is immediately publish-ready, specific to the product, and respects every guardrail above.`;
 }
 
+export interface ContentStudioPromptOptions {
+  durationSeconds?: number;
+  slideCount?: number;
+}
+
+function formatSecondsAsMMSS(totalSeconds: number): string {
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
 export function buildContentStudioUserPrompt(
   format: ContentFormat,
-  brief: string
+  brief: string,
+  options?: ContentStudioPromptOptions
 ): string {
   if (format === "video_script") {
+    const targetDuration =
+      options?.durationSeconds && options.durationSeconds >= 5
+        ? Math.min(Math.round(options.durationSeconds), 300)
+        : 30;
+    const endLabel = formatSecondsAsMMSS(targetDuration);
+    const beatGuide =
+      targetDuration <= 15
+        ? "3 to 4 tight beats"
+        : targetDuration <= 45
+        ? "4 to 5 well-paced beats"
+        : "5 to 7 structured beats";
+
     return `Create a high-retention short-form Video Script (Reels / TikTok / Shorts) for the following campaign brief:
 
 Brief: ${brief}
+Target Duration: ${targetDuration} seconds (00:00 to ${endLabel})
 
-Structure the script into exactly 3 sequential segments in the "segments" array:
-1. section: "Hook (0-3s)": scroll-stopping visual cue and opening voiceover line.
-2. section: "Retention Body": core story/value explanation with visual pacing cues and voiceover.
-3. section: "CTA": clear call-to-action visual cue and closing voiceover.`;
+Structure the "segments" array into ${beatGuide} that add up cleanly from 00:00 to ${endLabel}:
+- Every segment MUST include an exact "timecode" formatted as "MM:SS - MM:SS" (e.g. "00:00 - 00:03", "00:03 - 00:10", ..., ending at "${endLabel}").
+- Every segment MUST include a short "section" label (e.g. "Hook", "Problem", "Core value", "Proof", "CTA").
+- Every segment MUST include a concrete "visualCue" and a natural, spoken "audioVoiceover" timed to fit that exact second range (~2.5 words per second).
+- Ensure the voiceover reads smoothly as one continuous script when all segments are joined together.`;
   }
 
   if (format === "carousel") {
+    const slideCount =
+      options?.slideCount && options.slideCount >= 3
+        ? Math.min(Math.round(options.slideCount), 10)
+        : 6;
+
     return `Create an educational/promotional Instagram & LinkedIn Carousel for the following campaign brief:
 
 Brief: ${brief}
 
-Structure the "slides" array into 6 slides:
+Structure the "slides" array into EXACTLY ${slideCount} slides:
 - Slide 1: role = "Slide 1: Scroll-Stopping Cover"
-- Slides 2 to 5: role = "Slide 2: Core Point" .. "Slide 5: Core Point"
-- Slide 6: role = "Slide 6: Summary & Save CTA"
+- Slides 2 to ${slideCount - 1}: role = "Slide 2: Core Point" .. "Slide ${slideCount - 1}: Core Point"
+- Slide ${slideCount}: role = "Slide ${slideCount}: Summary & Save CTA"
 Also provide a cohesive social "caption" summarizing the carousel.`;
   }
 
-  return `Create a scannable Single Post / Caption for the following campaign brief:
+  if (format === "caption") {
+    return `Create a dedicated social media Caption (Instagram / TikTok / LinkedIn) for the following campaign brief:
 
 Brief: ${brief}
 
 Include:
-- "mainCopy": well-spaced, scannable primary caption with clear hook, body, and CTA.
+- "hook": a concise, scroll-stopping opening line (1-2 sentences) that appears before the "more" fold.
+- "body": scannable main caption paragraphs with natural line breaks that deliver the core message.
+- "cta": one clear, natural call-to-action closing line.
+- "hashtags": 3 to 5 relevant, non-spammy hashtags.`;
+  }
+
+  return `Create a scannable Single Post for the following campaign brief:
+
+Brief: ${brief}
+
+Include:
+- "mainCopy": well-spaced, scannable primary post copy with clear hook, body, and CTA.
 - "alternativeHooks": exactly 2 alternative opening hook/headline variations.
 - "hashtags": 3 to 5 relevant, non-spammy hashtags.`;
 }

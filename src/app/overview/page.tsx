@@ -24,6 +24,7 @@ export default function OverviewPage() {
     brandHistory,
     totalRulesCount,
     remainingGenerations,
+    uiLanguage,
     t,
   } = useBrandRail();
 
@@ -39,7 +40,9 @@ export default function OverviewPage() {
         <div className="max-w-2xl space-y-1.5">
           {activeArchetype && (
             <span className="inline-block rounded-full bg-subtle px-2.5 py-0.5 text-xs font-medium text-muted">
-              {activeArchetype.name}
+              {uiLanguage === "id"
+                ? activeArchetype.nameId
+                : activeArchetype.name}
             </span>
           )}
           <h1 className="text-2xl font-semibold tracking-tight text-ink">
@@ -89,7 +92,7 @@ export default function OverviewPage() {
                 <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-rail-soft text-rail">
                   <Dna className="h-4 w-4" aria-hidden="true" />
                 </span>
-                <span className="font-mono text-xs text-muted">
+                <span className="text-xs font-medium text-muted">
                   {t.overview.step(1)}
                 </span>
               </div>
@@ -103,13 +106,12 @@ export default function OverviewPage() {
               </div>
             </div>
 
-            <div className="mt-5 flex items-center justify-between border-t border-hairline pt-3.5 text-xs">
+            <div className="mt-5 flex items-center justify-between gap-2 border-t border-hairline pt-3.5 text-xs">
               <span className="font-medium text-muted">
                 {t.overview.dnaCount(activeBrand.voicePillars.length)}
               </span>
-              <span className="inline-flex items-center gap-1 font-semibold text-rail-ink">
+              <span className="shrink-0 whitespace-nowrap font-semibold text-rail-ink">
                 {t.overview.dnaCta}
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
             </div>
           </Link>
@@ -123,7 +125,7 @@ export default function OverviewPage() {
                 <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-rail-soft text-rail">
                   <BookOpenCheck className="h-4 w-4" aria-hidden="true" />
                 </span>
-                <span className="font-mono text-xs text-muted">
+                <span className="text-xs font-medium text-muted">
                   {t.overview.step(2)}
                 </span>
               </div>
@@ -137,7 +139,7 @@ export default function OverviewPage() {
               </div>
             </div>
 
-            <div className="mt-5 flex items-center justify-between border-t border-hairline pt-3.5 text-xs">
+            <div className="mt-5 flex items-center justify-between gap-2 border-t border-hairline pt-3.5 text-xs">
               <span className="font-medium text-muted">
                 {isPro
                   ? t.overview.glossaryCountPro(totalRulesCount)
@@ -146,9 +148,8 @@ export default function OverviewPage() {
                       FREE_TIER_LIMITS.maxRulesTotal
                     )}
               </span>
-              <span className="inline-flex items-center gap-1 font-semibold text-rail-ink">
+              <span className="shrink-0 whitespace-nowrap font-semibold text-rail-ink">
                 {t.overview.glossaryCta}
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
             </div>
           </Link>
@@ -162,7 +163,7 @@ export default function OverviewPage() {
                 <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-rail-soft text-rail">
                   <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                 </span>
-                <span className="font-mono text-xs text-muted">
+                <span className="text-xs font-medium text-muted">
                   {t.overview.step(3)}
                 </span>
               </div>
@@ -176,13 +177,12 @@ export default function OverviewPage() {
               </div>
             </div>
 
-            <div className="mt-5 flex items-center justify-between border-t border-hairline pt-3.5 text-xs">
+            <div className="mt-5 flex items-center justify-between gap-2 border-t border-hairline pt-3.5 text-xs">
               <span className="font-medium text-muted">
                 {t.overview.checkerCount}
               </span>
-              <span className="inline-flex items-center gap-1 font-semibold text-rail-ink">
+              <span className="shrink-0 whitespace-nowrap font-semibold text-rail-ink">
                 {t.overview.checkerCta}
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
             </div>
           </Link>
@@ -196,7 +196,7 @@ export default function OverviewPage() {
                 <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-rail-soft text-rail">
                   <PenLine className="h-4 w-4" aria-hidden="true" />
                 </span>
-                <span className="font-mono text-xs text-muted">
+                <span className="text-xs font-medium text-muted">
                   {t.overview.step(4)}
                 </span>
               </div>
@@ -210,19 +210,119 @@ export default function OverviewPage() {
               </div>
             </div>
 
-            <div className="mt-5 flex items-center justify-between border-t border-hairline pt-3.5 text-xs">
+            <div className="mt-5 flex items-center justify-between gap-2 border-t border-hairline pt-3.5 text-xs">
               <span className="font-medium text-muted">
                 {isPro
                   ? t.nav.proUnlimited
                   : t.nav.freeLeft(remainingGenerations, state.generationsLimit)}
               </span>
-              <span className="inline-flex items-center gap-1 font-semibold text-rail-ink">
+              <span className="shrink-0 whitespace-nowrap font-semibold text-rail-ink">
                 {t.overview.studioCta}
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
             </div>
           </Link>
         </div>
+      </section>
+
+      {/* Target User Persona Snapshot */}
+      <section
+        aria-label={t.persona.overviewCardTitle}
+        className="rounded-xl border border-hairline bg-white p-6 shadow-[0_1px_2px_rgba(24,24,27,0.03)]"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-4">
+          <div>
+            <h2 className="text-[15px] font-semibold text-ink">
+              {t.persona.overviewCardTitle}
+            </h2>
+            {activeBrand.userPersona?.personaName ? (
+              <p className="mt-0.5 text-xs text-muted">
+                {activeBrand.userPersona.personaName}
+                {activeBrand.userPersona.roleOrSegment
+                  ? ` (${activeBrand.userPersona.roleOrSegment})`
+                  : ""}
+              </p>
+            ) : (
+              <p className="mt-0.5 text-xs text-muted">
+                {t.persona.overviewEmpty}
+              </p>
+            )}
+          </div>
+          <Link
+            href="/brand-dna?tab=persona"
+            className="text-xs font-semibold text-rail-ink hover:underline"
+          >
+            {activeBrand.userPersona?.personaName
+              ? t.persona.overviewEditCta
+              : t.persona.overviewSetupCta}
+          </Link>
+        </div>
+
+        {activeBrand.userPersona?.personaName ? (
+          <div className="mt-4 grid gap-5 md:grid-cols-3">
+            <div>
+              <div className="text-xs font-semibold text-ink">
+                {t.persona.goalsHeading}
+              </div>
+              <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-muted">
+                {activeBrand.userPersona.goals.slice(0, 3).map((g, i) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rail"
+                    />
+                    <span>{g}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <div className="text-xs font-semibold text-ink">
+                {t.persona.painPointsHeading}
+              </div>
+              <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-muted">
+                {activeBrand.userPersona.painPoints.slice(0, 3).map((p, i) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-600"
+                    />
+                    <span>{p}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <div className="text-xs font-semibold text-ink">
+                  {t.persona.channelsHeading}
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {activeBrand.userPersona.preferredChannels.map((ch) => (
+                    <span
+                      key={ch}
+                      className="rounded-full bg-subtle px-2.5 py-0.5 text-xs font-medium text-ink"
+                    >
+                      {ch}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              {(activeBrand.userPersona.ageRange ||
+                activeBrand.userPersona.location) && (
+                <p className="text-xs text-muted">
+                  {[
+                    activeBrand.userPersona.ageRange,
+                    activeBrand.userPersona.location,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                </p>
+              )}
+            </div>
+          </div>
+        ) : null}
       </section>
 
       {/* Calm, Airy Snapshot Row */}
@@ -356,6 +456,8 @@ export default function OverviewPage() {
                         ? "Video script"
                         : draft.format === "carousel"
                         ? "Carousel"
+                        : draft.format === "caption"
+                        ? "Caption"
                         : "Single post"}
                     </div>
                   </div>

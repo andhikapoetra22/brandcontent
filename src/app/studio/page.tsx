@@ -7,8 +7,10 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
+  Clock,
   Copy,
   Edit3,
+  EyeOff,
   Loader2,
   PenLine,
   RotateCcw,
@@ -45,14 +47,8 @@ function getTodayDateString(): string {
   return `${y}-${m}-${d}`;
 }
 
-const FORMAT_OPTIONS: Array<{
-  id: ContentFormat;
-  label: string;
-}> = [
-  { id: "video_script", label: "Video script" },
-  { id: "carousel", label: "Carousel" },
-  { id: "single_post", label: "Single post" },
-];
+const DURATION_PRESETS = [15, 30, 45, 60];
+const SLIDE_PRESETS = [4, 5, 6, 8, 10];
 
 export default function ContentStudioPage() {
   const {
@@ -68,10 +64,23 @@ export default function ContentStudioPage() {
     openUpgradeModal,
     recordGeneration,
     saveGeneratedContent,
+    uiLanguage,
     t,
   } = useBrandRail();
 
+  const formatOptions: Array<{ id: ContentFormat; label: string }> = [
+    { id: "video_script", label: t.studio.formatVideo },
+    { id: "carousel", label: t.studio.formatCarousel },
+    { id: "single_post", label: t.studio.formatSinglePost },
+    { id: "caption", label: t.studio.formatCaption },
+  ];
+
   const [format, setFormat] = useState<ContentFormat>("video_script");
+  const [durationInput, setDurationInput] = useState<string>("");
+  const [slideCount, setSlideCount] = useState<number>(6);
+  const [scriptViewMode, setScriptViewMode] = useState<
+    "breakdown" | "full_text"
+  >("breakdown");
   const [selectedCopyLang, setSelectedCopyLang] = useState<CopyLanguage>("id");
   const [brief, setBrief] = useState("");
   const [selectedMessageIds, setSelectedMessageIds] = useState<string[]>(() =>
@@ -84,6 +93,7 @@ export default function ContentStudioPage() {
   const [previousOutput, setPreviousOutput] = useState<GeneratedPayload | null>(
     null
   );
+  const [ignoredViolationIds, setIgnoredViolationIds] = useState<string[]>([]);
   const [isEditingOutput, setIsEditingOutput] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -184,6 +194,11 @@ export default function ContentStudioPage() {
         headers["x-gemini-api-key"] = geminiApiKey;
       }
 
+      const parsedDuration =
+        format === "video_script" && durationInput.trim()
+          ? Math.max(5, Math.min(300, Math.round(Number(durationInput))))
+          : undefined;
+
       const res = await fetch("/api/gemini/generate-content", {
         method: "POST",
         headers,
@@ -195,6 +210,11 @@ export default function ContentStudioPage() {
           selectedKeyMessages,
           forbiddenWords: activeForbiddenWords,
           targetLanguage: effectiveCopyLang,
+          durationSeconds:
+            parsedDuration && !Number.isNaN(parsedDuration)
+              ? parsedDuration
+              : undefined,
+          slideCount: format === "carousel" ? slideCount : undefined,
         }),
       });
 
@@ -208,6 +228,7 @@ export default function ContentStudioPage() {
       setOutput(payload);
       setCurrentSavedId(newId);
       setPreviousOutput(null);
+      setIgnoredViolationIds([]);
       setIsEditingOutput(false);
 
       recordGeneration({
@@ -238,9 +259,20 @@ export default function ContentStudioPage() {
     const fixed = autoFixPayload(
       output,
       activeGlossaryTerms,
-      activeForbiddenWords
+      activeForbiddenWords,
+      ignoredViolationIds
     );
     setOutput(fixed);
+  };
+
+  const handleIgnoreViolation = (violationId: string) => {
+    setIgnoredViolationIds((prev) =>
+      prev.includes(violationId) ? prev : [...prev, violationId]
+    );
+  };
+
+  const handleRestoreViolation = (violationId: string) => {
+    setIgnoredViolationIds((prev) => prev.filter((id) => id !== violationId));
   };
 
   const handleUndoAutoFix = () => {
@@ -300,7 +332,15 @@ export default function ContentStudioPage() {
     setSavedBanner(true);
   };
 
-  const violations = scanResult?.violations ?? [];
+  const rawViolations = scanResult?.violations ?? [];
+  const violations = rawViolations.filter(
+    (v) => !ignoredViolationIds.includes(v.id)
+  );
+  const ignoredViolations = rawViolations.filter((v) =>
+    ignoredViolationIds.includes(v.id)
+  );
+  const activeViolationTotal = violations.reduce((sum, v) => sum + v.count, 0);
+  const isOutputCompliant = activeViolationTotal === 0;
 
   return (
     <div className="space-y-6">
@@ -326,11 +366,11 @@ export default function ContentStudioPage() {
                 {t.studio.platformFormat}
               </div>
               <div
-                className="grid grid-cols-3 rounded-xl bg-segment p-1"
+                className="grid grid-cols-2 gap-1 rounded-xl bg-segment p-1"
                 role="radiogroup"
                 aria-label="Platform format"
               >
-                {FORMAT_OPTIONS.map((opt) => {
+                {formatOptions.map((opt) => {
                   const active = format === opt.id;
                   return (
                     <button
@@ -339,7 +379,7 @@ export default function ContentStudioPage() {
                       role="radio"
                       aria-checked={active}
                       onClick={() => setFormat(opt.id)}
-                      className={`min-h-[36px] rounded-lg px-2 py-1 text-[13px] font-medium transition ${
+                      className={`min-h-[36px] rounded-lg px-2.5 py-1 text-[13px] font-medium transition ${
                         active
                           ? "bg-white text-ink shadow-sm"
                           : "text-muted hover:text-ink"
@@ -351,6 +391,111 @@ export default function ContentStudioPage() {
                 })}
               </div>
             </div>
+
+            {format === "video_script" && (
+              <div className="space-y-2 rounded-xl border border-hairline bg-canvas/50 p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="studio-duration-input"
+                    className="flex items-center gap-1.5 text-xs font-semibold text-ink"
+                  >
+                    <Clock className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
+                    {t.studio.durationLabel}
+                  </label>
+                  <div className="flex items-center gap-1">
+                    {DURATION_PRESETS.map((sec) => {
+                      const active = durationInput === String(sec);
+                      return (
+                        <button
+                          key={sec}
+                          type="button"
+                          onClick={() =>
+                            setDurationInput(active ? "" : String(sec))
+                          }
+                          aria-pressed={active}
+                          className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition ${
+                            active
+                              ? "bg-rail text-white"
+                              : "bg-white text-muted ring-1 ring-hairline hover:text-ink"
+                          }`}
+                        >
+                          {sec}s
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="relative">
+                  <input
+                    id="studio-duration-input"
+                    type="number"
+                    min={5}
+                    max={300}
+                    inputMode="numeric"
+                    value={durationInput}
+                    onChange={(e) => setDurationInput(e.target.value)}
+                    placeholder={t.studio.durationPlaceholder}
+                    className="h-9 w-full rounded-lg border border-control bg-white pl-3 pr-14 text-sm text-ink placeholder:text-muted focus:border-rail"
+                  />
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted">
+                    {t.studio.durationUnit}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {format === "carousel" && (
+              <div className="space-y-2 rounded-xl border border-hairline bg-canvas/50 p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="studio-slides-input"
+                    className="text-xs font-semibold text-ink"
+                  >
+                    {t.studio.slidesLabel}
+                  </label>
+                  <div className="flex items-center gap-1">
+                    {SLIDE_PRESETS.map((count) => {
+                      const active = slideCount === count;
+                      return (
+                        <button
+                          key={count}
+                          type="button"
+                          onClick={() => setSlideCount(count)}
+                          aria-pressed={active}
+                          className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition ${
+                            active
+                              ? "bg-rail text-white"
+                              : "bg-white text-muted ring-1 ring-hairline hover:text-ink"
+                          }`}
+                        >
+                          {count}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="relative">
+                  <input
+                    id="studio-slides-input"
+                    type="number"
+                    min={3}
+                    max={10}
+                    inputMode="numeric"
+                    value={slideCount}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      if (!Number.isNaN(val)) {
+                        setSlideCount(Math.max(3, Math.min(10, val)));
+                      }
+                    }}
+                    className="h-9 w-full rounded-lg border border-control bg-white pl-3 pr-14 text-sm text-ink focus:border-rail"
+                  />
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted">
+                    {t.studio.slidesUnit}
+                  </span>
+                </div>
+              </div>
+            )}
 
             {isBilingual && (
               <div className="space-y-2">
@@ -483,7 +628,7 @@ export default function ContentStudioPage() {
 
               <div className="flex items-center justify-between text-xs text-muted">
                 <span>
-                  {activeGlossaryTerms.length} glossary ·{" "}
+                  {activeGlossaryTerms.length} glossary,{" "}
                   {activeForbiddenWords.length} forbidden active
                 </span>
                 <span>
@@ -522,6 +667,7 @@ export default function ContentStudioPage() {
                     setCurrentSavedId(item.id);
                     setSavedBanner(false);
                     setPreviousOutput(null);
+                    setIgnoredViolationIds([]);
                     setIsEditingOutput(false);
                   }}
                   className="max-w-[220px] truncate rounded-full border border-hairline bg-white px-3 py-1 text-xs font-medium text-ink transition hover:border-rail hover:text-rail-ink"
@@ -550,14 +696,14 @@ export default function ContentStudioPage() {
                 <div
                   role="status"
                   className={`rounded-xl border px-4 py-3.5 ${
-                    scanResult.isCompliant
+                    isOutputCompliant
                       ? "border-emerald-200 bg-emerald-50"
                       : "border-red-200 bg-red-50"
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
-                      {scanResult.isCompliant ? (
+                      {isOutputCompliant ? (
                         <CheckCircle2
                           className="h-4 w-4 shrink-0 text-emerald-700"
                           aria-hidden="true"
@@ -570,21 +716,21 @@ export default function ContentStudioPage() {
                       )}
                       <span
                         className={`text-[13.5px] font-semibold ${
-                          scanResult.isCompliant
+                          isOutputCompliant
                             ? "text-emerald-900"
                             : "text-red-900"
                         }`}
                       >
-                        {scanResult.isCompliant
+                        {isOutputCompliant
                           ? "100% Brand Compliant: 0 violations detected"
-                          : `${scanResult.totalViolations} guardrail violation${
-                              scanResult.totalViolations > 1 ? "s" : ""
+                          : `${activeViolationTotal} guardrail violation${
+                              activeViolationTotal > 1 ? "s" : ""
                             } detected`}
                       </span>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      {!scanResult.isCompliant && (
+                      {!isOutputCompliant && (
                         <button
                           type="button"
                           onClick={handleAutoFix}
@@ -667,25 +813,56 @@ export default function ContentStudioPage() {
                         href="/calendar"
                         className="font-semibold text-rail-ink hover:underline"
                       >
-                        {t.studio.openCalendar} -&gt;
+                        {t.studio.openCalendar}
                       </Link>
                     </div>
                   )}
 
-                  {!scanResult.isCompliant && (
+                  {!isOutputCompliant && (
                     <div className="mt-3 flex flex-wrap gap-1.5 border-t border-red-200/80 pt-3">
                       {violations.map((v) => (
                         <span
                           key={v.id}
-                          className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs text-red-900 ring-1 ring-red-200"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-xs text-red-900 ring-1 ring-red-200"
                         >
                           <span className="font-medium">&ldquo;{v.term}&rdquo;</span>
                           <span className="text-red-700">×{v.count}</span>
                           {v.replacement && (
                             <span className="text-emerald-800">
-                              -&gt; {v.replacement}
+                              &rarr; {v.replacement}
                             </span>
                           )}
+                          <button
+                            type="button"
+                            onClick={() => handleIgnoreViolation(v.id)}
+                            className="ml-0.5 inline-flex items-center gap-0.5 rounded-full bg-subtle px-1.5 py-0.5 text-[11px] font-medium text-muted transition hover:text-ink"
+                          >
+                            <EyeOff className="h-2.5 w-2.5" aria-hidden="true" />
+                            {t.checker.ignoreBtn}
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {ignoredViolations.length > 0 && (
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-hairline/70 pt-3">
+                      <span className="text-[11px] font-medium text-muted">
+                        {t.checker.ignoredLabel}:
+                      </span>
+                      {ignoredViolations.map((v) => (
+                        <span
+                          key={v.id}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-xs text-muted ring-1 ring-hairline"
+                        >
+                          <span className="line-through">{v.term}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRestoreViolation(v.id)}
+                            className="font-medium text-ink hover:text-rail"
+                          >
+                            {t.checker.restoreBtn}
+                          </button>
                         </span>
                       ))}
                     </div>
@@ -715,14 +892,67 @@ export default function ContentStudioPage() {
                       </h2>
                     )}
                   </div>
-                  {isEditingOutput && (
-                    <span className="shrink-0 rounded-full bg-rail-soft px-2.5 py-1 text-xs font-medium text-rail-ink">
-                      Live re-scan on
-                    </span>
-                  )}
+                  <div className="flex shrink-0 items-center gap-2">
+                    {output.format === "video_script" && (
+                      <div
+                        role="group"
+                        aria-label="Script view mode"
+                        className="inline-flex rounded-lg bg-segment p-0.5"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setScriptViewMode("breakdown")}
+                          aria-pressed={scriptViewMode === "breakdown"}
+                          className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                            scriptViewMode === "breakdown"
+                              ? "bg-white text-ink shadow-sm"
+                              : "text-muted hover:text-ink"
+                          }`}
+                        >
+                          {t.studio.viewBreakdown}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setScriptViewMode("full_text")}
+                          aria-pressed={scriptViewMode === "full_text"}
+                          className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                            scriptViewMode === "full_text"
+                              ? "bg-white text-ink shadow-sm"
+                              : "text-muted hover:text-ink"
+                          }`}
+                        >
+                          {t.studio.viewFullText}
+                        </button>
+                      </div>
+                    )}
+                    {isEditingOutput && (
+                      <span className="shrink-0 rounded-full bg-rail-soft px-2.5 py-1 text-xs font-medium text-rail-ink">
+                        Live re-scan on
+                      </span>
+                    )}
+                  </div>
                 </div>
 
-                {output.format === "video_script" && (
+                {output.format === "video_script" &&
+                  scriptViewMode === "full_text" && (
+                    <div className="rounded-xl border border-hairline bg-canvas/50 p-5">
+                      <div className="whitespace-pre-line text-[14.5px] leading-relaxed text-ink">
+                        <HighlightedText
+                          text={output.segments
+                            .map((s) => s.audioVoiceover)
+                            .filter(Boolean)
+                            .join("\n\n")}
+                          violations={violations}
+                          onIgnoreViolation={handleIgnoreViolation}
+                          ignoreLabel={t.checker.ignoreRuleBtn}
+                          uiLanguage={uiLanguage}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                {output.format === "video_script" &&
+                  scriptViewMode === "breakdown" && (
                   <>
                     <div className="space-y-3 md:hidden">
                       {output.segments.map((seg, idx) => (
@@ -730,8 +960,15 @@ export default function ContentStudioPage() {
                           key={idx}
                           className="space-y-2.5 rounded-xl border border-hairline bg-canvas p-4 text-[13.5px]"
                         >
-                          <div className="font-semibold text-ink">
-                            {seg.section}
+                          <div className="flex flex-wrap items-center gap-2">
+                            {seg.timecode && (
+                              <span className="rounded-md bg-rail-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-rail-ink">
+                                {seg.timecode}
+                              </span>
+                            )}
+                            <span className="font-semibold text-ink">
+                              {seg.section}
+                            </span>
                           </div>
                           <div>
                             <div className="text-xs font-medium text-muted">
@@ -757,6 +994,9 @@ export default function ContentStudioPage() {
                                 <HighlightedText
                                   text={seg.visualCue}
                                   violations={violations}
+                                  onIgnoreViolation={handleIgnoreViolation}
+                                  ignoreLabel={t.checker.ignoreRuleBtn}
+                                  uiLanguage={uiLanguage}
                                 />
                               </p>
                             )}
@@ -785,6 +1025,9 @@ export default function ContentStudioPage() {
                                 <HighlightedText
                                   text={seg.audioVoiceover}
                                   violations={violations}
+                                  onIgnoreViolation={handleIgnoreViolation}
+                                  ignoreLabel={t.checker.ignoreRuleBtn}
+                                  uiLanguage={uiLanguage}
                                 />
                               </p>
                             )}
@@ -797,8 +1040,8 @@ export default function ContentStudioPage() {
                       <table className="w-full border-collapse text-left text-[13.5px]">
                         <thead>
                           <tr className="border-b border-hairline bg-subtle/60 text-xs font-medium text-muted">
-                            <th className="w-36 rounded-tl-xl px-4 py-3">
-                              Segment
+                            <th className="w-40 rounded-tl-xl px-4 py-3">
+                              Time &amp; beat
                             </th>
                             <th className="px-4 py-3">Visual cue</th>
                             <th className="rounded-tr-xl px-4 py-3">
@@ -809,8 +1052,15 @@ export default function ContentStudioPage() {
                         <tbody className="divide-y divide-hairline bg-white">
                           {output.segments.map((seg, idx) => (
                             <tr key={idx} className="align-top">
-                              <td className="px-4 py-4 font-semibold text-ink">
-                                {seg.section}
+                              <td className="px-4 py-4">
+                                {seg.timecode && (
+                                  <div className="mb-1 inline-block rounded-md bg-rail-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-rail-ink">
+                                    {seg.timecode}
+                                  </div>
+                                )}
+                                <div className="font-semibold text-ink">
+                                  {seg.section}
+                                </div>
                               </td>
                               <td className="px-4 py-4 leading-relaxed text-muted">
                                 {isEditingOutput ? (
@@ -832,6 +1082,9 @@ export default function ContentStudioPage() {
                                   <HighlightedText
                                     text={seg.visualCue}
                                     violations={violations}
+                                    onIgnoreViolation={handleIgnoreViolation}
+                                    ignoreLabel={t.checker.ignoreRuleBtn}
+                                    uiLanguage={uiLanguage}
                                   />
                                 )}
                               </td>
@@ -855,6 +1108,9 @@ export default function ContentStudioPage() {
                                   <HighlightedText
                                     text={seg.audioVoiceover}
                                     violations={violations}
+                                    onIgnoreViolation={handleIgnoreViolation}
+                                    ignoreLabel={t.checker.ignoreRuleBtn}
+                                    uiLanguage={uiLanguage}
                                   />
                                 )}
                               </td>
@@ -1057,6 +1313,130 @@ export default function ContentStudioPage() {
                     </div>
                   </div>
                 )}
+
+                {output.format === "caption" && (
+                  <div className="space-y-4">
+                    <div className="space-y-4 rounded-xl border border-hairline bg-canvas/50 p-4">
+                      <div>
+                        <div className="text-xs font-semibold text-muted">
+                          {t.studio.captionHook}
+                        </div>
+                        {isEditingOutput ? (
+                          <textarea
+                            rows={2}
+                            aria-label={t.studio.captionHook}
+                            value={output.caption.hook}
+                            onChange={(e) =>
+                              setOutput({
+                                ...output,
+                                caption: {
+                                  ...output.caption,
+                                  hook: e.target.value,
+                                },
+                              })
+                            }
+                            className="mt-1.5 w-full rounded-lg border border-control bg-white p-2.5 text-sm font-medium text-ink"
+                          />
+                        ) : (
+                          <p className="mt-1.5 text-[15px] font-semibold leading-relaxed text-ink">
+                            <HighlightedText
+                              text={output.caption.hook}
+                              violations={violations}
+                              onIgnoreViolation={handleIgnoreViolation}
+                              ignoreLabel={t.checker.ignoreRuleBtn}
+                              uiLanguage={uiLanguage}
+                            />
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="border-t border-hairline pt-3.5">
+                        <div className="text-xs font-semibold text-muted">
+                          {t.studio.captionBody}
+                        </div>
+                        {isEditingOutput ? (
+                          <textarea
+                            rows={5}
+                            aria-label={t.studio.captionBody}
+                            value={output.caption.body}
+                            onChange={(e) =>
+                              setOutput({
+                                ...output,
+                                caption: {
+                                  ...output.caption,
+                                  body: e.target.value,
+                                },
+                              })
+                            }
+                            className="mt-1.5 w-full rounded-lg border border-control bg-white p-2.5 text-sm leading-relaxed text-ink"
+                          />
+                        ) : (
+                          <p className="mt-1.5 whitespace-pre-line text-[14px] leading-relaxed text-ink">
+                            <HighlightedText
+                              text={output.caption.body}
+                              violations={violations}
+                              onIgnoreViolation={handleIgnoreViolation}
+                              ignoreLabel={t.checker.ignoreRuleBtn}
+                              uiLanguage={uiLanguage}
+                            />
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="border-t border-hairline pt-3.5">
+                        <div className="text-xs font-semibold text-muted">
+                          {t.studio.captionCta}
+                        </div>
+                        {isEditingOutput ? (
+                          <input
+                            type="text"
+                            aria-label={t.studio.captionCta}
+                            value={output.caption.cta}
+                            onChange={(e) =>
+                              setOutput({
+                                ...output,
+                                caption: {
+                                  ...output.caption,
+                                  cta: e.target.value,
+                                },
+                              })
+                            }
+                            className="mt-1.5 h-9 w-full rounded-lg border border-control bg-white px-3 text-sm text-ink"
+                          />
+                        ) : (
+                          <p className="mt-1.5 text-[14px] font-medium leading-relaxed text-rail-ink">
+                            <HighlightedText
+                              text={output.caption.cta}
+                              violations={violations}
+                              onIgnoreViolation={handleIgnoreViolation}
+                              ignoreLabel={t.checker.ignoreRuleBtn}
+                              uiLanguage={uiLanguage}
+                            />
+                          </p>
+                        )}
+                      </div>
+
+                      {output.caption.hashtags.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 border-t border-hairline pt-3.5">
+                          {output.caption.hashtags.map((tag, idx) => (
+                            <span
+                              key={idx}
+                              className="rounded-full bg-white px-2.5 py-0.5 font-mono text-xs text-muted ring-1 ring-hairline"
+                            >
+                              <HighlightedText
+                                text={tag}
+                                violations={violations}
+                                onIgnoreViolation={handleIgnoreViolation}
+                                ignoreLabel={t.checker.ignoreRuleBtn}
+                                uiLanguage={uiLanguage}
+                              />
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -1099,10 +1479,12 @@ export default function ContentStudioPage() {
               <div className="rounded-xl border border-hairline bg-subtle/60 px-3.5 py-2.5">
                 <div className="text-xs text-muted">
                   {output.format === "video_script"
-                    ? "Video script"
+                    ? t.studio.formatVideo
                     : output.format === "carousel"
-                    ? "Carousel"
-                    : "Single post"}
+                    ? t.studio.formatCarousel
+                    : output.format === "caption"
+                    ? t.studio.formatCaption
+                    : t.studio.formatSinglePost}
                 </div>
                 <div className="mt-0.5 truncate text-sm font-semibold text-ink">
                   {output.title}
