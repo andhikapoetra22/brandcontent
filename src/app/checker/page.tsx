@@ -20,6 +20,7 @@ import {
   scanTextForViolations,
 } from "@/lib/guardrail-scanner";
 import { HighlightedText } from "@/components/studio/highlighted-text";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { AlignmentCheckResponse } from "@/app/api/gemini/check-alignment/route";
 import { CopyLanguage } from "@/types/brandrail";
 
@@ -55,6 +56,7 @@ export default function BrandAlignmentCheckerPage() {
   const [selectedCopyLang, setSelectedCopyLang] = useState<CopyLanguage>("id");
   const [ignoredViolationIds, setIgnoredViolationIds] = useState<string[]>([]);
   const [isChecking, setIsChecking] = useState(false);
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [auditResult, setAuditResult] =
     useState<AlignmentCheckResponse | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -389,7 +391,7 @@ export default function BrandAlignmentCheckerPage() {
                     </span>
                     <button
                       type="button"
-                      onClick={handleClearDraft}
+                      onClick={() => setConfirmClearOpen(true)}
                       className="inline-flex items-center gap-1 text-xs font-medium text-muted transition hover:text-red-700"
                     >
                       <Trash2 className="h-3 w-3" aria-hidden="true" />
@@ -738,6 +740,25 @@ export default function BrandAlignmentCheckerPage() {
           )}
         </section>
       </div>
+
+      <ConfirmDialog
+        open={confirmClearOpen}
+        title={
+          uiLanguage === "id" ? "Bersihkan draf copy?" : "Clear copy draft?"
+        }
+        description={
+          uiLanguage === "id"
+            ? "Teks draf yang sedang Anda periksa dan hasil auditnya akan dihapus."
+            : "The draft copy you are checking and its audit result will be cleared."
+        }
+        confirmLabel={t.checker.clearBtn}
+        cancelLabel={t.modals.cancel}
+        onConfirm={() => {
+          handleClearDraft();
+          setConfirmClearOpen(false);
+        }}
+        onCancel={() => setConfirmClearOpen(false)}
+      />
     </div>
   );
 }

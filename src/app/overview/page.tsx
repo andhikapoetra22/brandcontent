@@ -468,7 +468,7 @@ export default function OverviewPage() {
               {brandHistory.slice(0, 4).map((draft) => (
                 <Link
                   key={draft.id}
-                  href="/studio"
+                  href={isGuest ? "/studio" : `/calendar/${draft.id}`}
                   className="flex items-center justify-between gap-3 py-3 transition hover:text-rail-ink"
                 >
                   <div className="min-w-0">

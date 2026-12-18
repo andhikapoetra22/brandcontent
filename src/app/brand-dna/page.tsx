@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { LanguageSelect } from "@/components/ui/language-select";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useBrandRail } from "@/context/brandrail-context";
 import {
   BRAND_ARCHETYPES,
@@ -74,6 +75,10 @@ export default function BrandDnaPage() {
   const [previewLang, setPreviewLang] = useState<CopyLanguage>("id");
   const [goalInput, setGoalInput] = useState("");
   const [painInput, setPainInput] = useState("");
+  const [pendingDeletePillar, setPendingDeletePillar] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -331,7 +336,9 @@ export default function BrandDnaPage() {
       setEditingPillarId(null);
       setDraftPillar(null);
     }
-    showNotice("Brand Pillar dihapus.");
+    showNotice(
+      uiLanguage === "id" ? "Pilar suara dihapus." : "Voice pillar deleted."
+    );
   };
 
   const startEditingPillar = (pillar: VoicePillar) => {
@@ -948,7 +955,12 @@ export default function BrandDnaPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleDeletePillar(pillar.id)}
+                              onClick={() =>
+                                setPendingDeletePillar({
+                                  id: pillar.id,
+                                  title: pillar.title,
+                                })
+                              }
                               aria-label={`Delete ${pillar.title}`}
                               className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-red-50 hover:text-red-700"
                             >
@@ -1481,6 +1493,29 @@ export default function BrandDnaPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingDeletePillar !== null}
+        title={
+          uiLanguage === "id" ? "Hapus pilar suara?" : "Delete voice pillar?"
+        }
+        description={
+          pendingDeletePillar
+            ? uiLanguage === "id"
+              ? `Pilar "${pendingDeletePillar.title}" dan contoh Do/Don't di dalamnya akan dihapus permanen.`
+              : `"${pendingDeletePillar.title}" and its Do/Don't examples will be permanently removed.`
+            : ""
+        }
+        confirmLabel={uiLanguage === "id" ? "Hapus" : "Delete"}
+        cancelLabel={t.modals.cancel}
+        onConfirm={() => {
+          if (pendingDeletePillar) {
+            handleDeletePillar(pendingDeletePillar.id);
+          }
+          setPendingDeletePillar(null);
+        }}
+        onCancel={() => setPendingDeletePillar(null)}
+      />
     </div>
   );
 }

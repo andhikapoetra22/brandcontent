@@ -210,6 +210,15 @@ export interface UiDictionary {
     statusLabel: string;
     channelLabel: string;
     saveConfirmBtn: string;
+    draftStatusBadge: string;
+    openInCalendarBtn: string;
+    estimatedTime: (range: string) => string;
+    generatingStage1: string;
+    generatingStage2: string;
+    generatingStage3: string;
+    addBeatBtn: string;
+    timestampPlaceholder: string;
+    beatPlaceholder: string;
   };
   calendar: {
     title: string;
@@ -223,6 +232,27 @@ export interface UiDictionary {
     bodyLabel: string;
     bodyPlaceholder: string;
     saveContentBtn: string;
+    backToCalendar: string;
+    newContentTitle: string;
+    editContentTitle: string;
+    saveChangesBtn: string;
+    savedChangesNotice: string;
+    addSlideBtn: string;
+    addBeatBtn: string;
+    timestampLabel: string;
+    beatLabel: string;
+    visualCueLabel: string;
+    voiceoverLabel: string;
+    primaryCopyLabel: string;
+    altHooksLabel: string;
+    hashtagsLabel: string;
+    hashtagsHint: string;
+    carouselCaptionLabel: string;
+    slideHeadlineLabel: string;
+    slideBodyLabel: string;
+    slideVisualLabel: string;
+    notFoundTitle: string;
+    notFoundDesc: string;
     today: string;
     viewCalendar: string;
     viewList: string;
@@ -644,6 +674,15 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       statusLabel: "Status",
       channelLabel: "Channel",
       saveConfirmBtn: "Save to calendar",
+      draftStatusBadge: "Saved as draft in calendar",
+      openInCalendarBtn: "Open in calendar",
+      estimatedTime: (range) => `Estimated time: ${range}`,
+      generatingStage1: "Applying Brand DNA, tone sliders, and user persona",
+      generatingStage2: "Drafting structured copy for your chosen format",
+      generatingStage3: "Checking terminology and forbidden phrases",
+      addBeatBtn: "Add timestamp & beat",
+      timestampPlaceholder: "00:00 - 00:05",
+      beatPlaceholder: "e.g. Hook, Body, CTA",
     },
     calendar: {
       title: "Copy calendar",
@@ -658,6 +697,28 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       bodyLabel: "Copy / content",
       bodyPlaceholder: "Write or paste your copy here...",
       saveContentBtn: "Save to calendar",
+      backToCalendar: "Back to copy calendar",
+      newContentTitle: "Create calendar content",
+      editContentTitle: "Edit calendar content",
+      saveChangesBtn: "Save draft",
+      savedChangesNotice: "Saved",
+      addSlideBtn: "Add slide",
+      addBeatBtn: "Add timestamp & beat",
+      timestampLabel: "Timestamp",
+      beatLabel: "Beat",
+      visualCueLabel: "Visual cue",
+      voiceoverLabel: "Audio / voiceover",
+      primaryCopyLabel: "Primary copy",
+      altHooksLabel: "Alternative hooks",
+      hashtagsLabel: "Hashtags",
+      hashtagsHint: "Separate hashtags with spaces or commas",
+      carouselCaptionLabel: "Companion caption",
+      slideHeadlineLabel: "Slide headline",
+      slideBodyLabel: "Slide body",
+      slideVisualLabel: "Visual direction",
+      notFoundTitle: "Content draft not found",
+      notFoundDesc:
+        "This item may have been deleted or belongs to a different brand.",
       today: "Today",
       viewCalendar: "Calendar",
       viewList: "List",
@@ -1096,6 +1157,15 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       statusLabel: "Status",
       channelLabel: "Kanal",
       saveConfirmBtn: "Simpan ke kalender",
+      draftStatusBadge: "Tersimpan sebagai draf di kalender",
+      openInCalendarBtn: "Buka di kalender",
+      estimatedTime: (range) => `Estimasi waktu: ${range}`,
+      generatingStage1: "Menerapkan Brand DNA, slider nada, dan persona audiens",
+      generatingStage2: "Menyusun struktur naskah sesuai format pilihan Anda",
+      generatingStage3: "Memeriksa terminologi dan daftar kata terlarang",
+      addBeatBtn: "Tambah timestamp & segmen",
+      timestampPlaceholder: "00:00 - 00:05",
+      beatPlaceholder: "Misal: Hook, Isi, CTA",
     },
     calendar: {
       title: "Kalender copy",
@@ -1110,6 +1180,28 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       bodyLabel: "Copy / isi konten",
       bodyPlaceholder: "Tulis atau tempel naskah konten Anda di sini...",
       saveContentBtn: "Simpan ke kalender",
+      backToCalendar: "Kembali ke kalender copy",
+      newContentTitle: "Buat konten kalender",
+      editContentTitle: "Edit konten kalender",
+      saveChangesBtn: "Simpan perubahan",
+      savedChangesNotice: "Tersimpan",
+      addSlideBtn: "Tambah slide",
+      addBeatBtn: "Tambah timestamp & segmen",
+      timestampLabel: "Timestamp",
+      beatLabel: "Segmen",
+      visualCueLabel: "Arahan visual",
+      voiceoverLabel: "Audio / voiceover",
+      primaryCopyLabel: "Copy utama",
+      altHooksLabel: "Alternatif hook",
+      hashtagsLabel: "Tagar (hashtags)",
+      hashtagsHint: "Pisahkan tagar dengan spasi atau koma",
+      carouselCaptionLabel: "Caption pendamping",
+      slideHeadlineLabel: "Headline slide",
+      slideBodyLabel: "Isi slide",
+      slideVisualLabel: "Arahan visual",
+      notFoundTitle: "Konten tidak ditemukan",
+      notFoundDesc:
+        "Konten ini mungkin sudah dihapus atau berasal dari brand lain.",
       today: "Hari ini",
       viewCalendar: "Kalender",
       viewList: "Daftar",

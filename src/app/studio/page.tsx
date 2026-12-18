@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  ArrowUpRight,
   CalendarDays,
   Check,
   CheckCircle2,
@@ -13,11 +14,13 @@ import {
   EyeOff,
   Loader2,
   PenLine,
+  Plus,
   RotateCcw,
+  Trash2,
   Wand2,
-  X,
 } from "lucide-react";
 import { HighlightedText } from "@/components/studio/highlighted-text";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useBrandRail } from "@/context/brandrail-context";
 import {
   autoFixPayload,
@@ -26,18 +29,9 @@ import {
 } from "@/lib/guardrail-scanner";
 import {
   ContentFormat,
-  ContentStatus,
   CopyLanguage,
   GeneratedPayload,
 } from "@/types/brandrail";
-
-const CHANNEL_OPTIONS = [
-  "Instagram",
-  "TikTok",
-  "LinkedIn",
-  "YouTube Shorts",
-  "Other",
-];
 
 function getTodayDateString(): string {
   const now = new Date();
@@ -66,7 +60,7 @@ export default function ContentStudioPage() {
     geminiApiKey,
     openUpgradeModal,
     recordGeneration,
-    saveGeneratedContent,
+    updateGeneratedContent,
     uiLanguage,
     t,
   } = useBrandRail();
@@ -91,6 +85,7 @@ export default function ContentStudioPage() {
   );
 
   const [isGenerating, setIsGenerating] = useState(false);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [apiError, setApiError] = useState<string | null>(null);
   const [output, setOutput] = useState<GeneratedPayload | null>(null);
   const [previousOutput, setPreviousOutput] = useState<GeneratedPayload | null>(
@@ -99,25 +94,47 @@ export default function ContentStudioPage() {
   const [ignoredViolationIds, setIgnoredViolationIds] = useState<string[]>([]);
   const [isEditingOutput, setIsEditingOutput] = useState(false);
   const [copied, setCopied] = useState(false);
-
   const [currentSavedId, setCurrentSavedId] = useState<string | null>(null);
-  const [saveModalOpen, setSaveModalOpen] = useState(false);
-  const [scheduleDate, setScheduleDate] = useState<string>(() =>
-    getTodayDateString()
-  );
-  const [scheduleStatus, setScheduleStatus] =
-    useState<ContentStatus>("scheduled");
-  const [scheduleChannel, setScheduleChannel] = useState<string>("Instagram");
-  const [savedBanner, setSavedBanner] = useState(false);
+  const [pendingDeleteBeat, setPendingDeleteBeat] = useState<{
+    idx: number;
+    label: string;
+  } | null>(null);
 
   useEffect(() => {
-    if (!saveModalOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSaveModalOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [saveModalOpen]);
+    if (!isGenerating) {
+      setElapsedSeconds(0);
+      return;
+    }
+    setElapsedSeconds(0);
+    const interval = window.setInterval(() => {
+      setElapsedSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [isGenerating]);
+
+  const applyOutputUpdate = (next: GeneratedPayload) => {
+    setOutput(next);
+    if (currentSavedId) {
+      updateGeneratedContent(currentSavedId, { payload: next });
+    }
+  };
+
+  const estimatedInfo = useMemo(() => {
+    if (format === "video_script") {
+      return { range: "15-25s", targetSec: 20 };
+    }
+    if (format === "carousel") {
+      return slideCount >= 10
+        ? { range: "20-35s", targetSec: 28 }
+        : { range: "12-22s", targetSec: 17 };
+    }
+    return { range: "8-15s", targetSec: 12 };
+  }, [format, slideCount]);
+
+  const generationProgress = Math.min(
+    92,
+    Math.round(10 + (elapsedSeconds / estimatedInfo.targetSec) * 82)
+  );
 
   const isBilingual = activeBrand.primaryLanguage === "both";
   const effectiveCopyLang: CopyLanguage =
@@ -265,7 +282,7 @@ export default function ContentStudioPage() {
       activeForbiddenWords,
       ignoredViolationIds
     );
-    setOutput(fixed);
+    applyOutputUpdate(fixed);
   };
 
   const handleIgnoreViolation = (violationId: string) => {
@@ -280,7 +297,7 @@ export default function ContentStudioPage() {
 
   const handleUndoAutoFix = () => {
     if (!previousOutput) return;
-    setOutput(previousOutput);
+    applyOutputUpdate(previousOutput);
     setPreviousOutput(null);
   };
 
@@ -294,49 +311,6 @@ export default function ContentStudioPage() {
     } catch {
       // Clipboard unavailable
     }
-  };
-
-  const handleOpenSaveModal = () => {
-    if (!output) return;
-    if (isGuest) {
-      openUpgradeModal("guest_limit");
-      return;
-    }
-    const existing = currentSavedId
-      ? brandHistory.find((h) => h.id === currentSavedId)
-      : null;
-    if (existing) {
-      setScheduleDate(existing.scheduledDate || getTodayDateString());
-      setScheduleStatus(existing.status || "scheduled");
-      setScheduleChannel(existing.channel || "Instagram");
-    } else {
-      setScheduleDate(getTodayDateString());
-      setScheduleStatus("scheduled");
-      setScheduleChannel("Instagram");
-    }
-    setSaveModalOpen(true);
-  };
-
-  const handleConfirmSaveToCalendar = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!output) return;
-    const itemId = currentSavedId || `saved-${Date.now()}`;
-    saveGeneratedContent({
-      id: itemId,
-      brandId: activeBrand.id,
-      format: output.format,
-      brief,
-      injectedMessageIds: selectedMessageIds,
-      payload: output,
-      scheduledDate: scheduleDate || getTodayDateString(),
-      status: scheduleStatus,
-      channel: scheduleChannel,
-      language: effectiveCopyLang,
-      createdAt: new Date().toISOString(),
-    });
-    setCurrentSavedId(itemId);
-    setSaveModalOpen(false);
-    setSavedBanner(true);
   };
 
   const rawViolations = scanResult?.violations ?? [];
@@ -710,7 +684,6 @@ export default function ContentStudioPage() {
                   onClick={() => {
                     setOutput(item.payload);
                     setCurrentSavedId(item.id);
-                    setSavedBanner(false);
                     setPreviousOutput(null);
                     setIgnoredViolationIds([]);
                     setIsEditingOutput(false);
@@ -723,7 +696,103 @@ export default function ContentStudioPage() {
             </div>
           )}
 
-          {!output ? (
+          {isGenerating ? (
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex min-h-[420px] flex-col justify-center rounded-xl border border-hairline bg-white p-8"
+            >
+              <div className="mx-auto w-full max-w-md space-y-5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-rail-soft text-rail">
+                      <Loader2
+                        className="h-4 w-4 animate-spin"
+                        aria-hidden="true"
+                      />
+                    </span>
+                    <div>
+                      <div className="text-sm font-semibold text-ink">
+                        {t.studio.generatingBtn}
+                      </div>
+                      <div className="text-xs text-muted">
+                        {t.studio.estimatedTime(estimatedInfo.range)}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="font-mono text-xs font-semibold text-rail-ink">
+                    {elapsedSeconds}s
+                  </span>
+                </div>
+
+                <div
+                  className="h-2 w-full overflow-hidden rounded-full bg-segment"
+                  role="progressbar"
+                  aria-valuenow={generationProgress}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="Content generation progress"
+                >
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#0F5A5E] to-[#14B8A6] transition-all duration-700"
+                    style={{ width: `${generationProgress}%` }}
+                  />
+                </div>
+
+                <ul className="space-y-2.5 pt-1 text-xs">
+                  {[
+                    {
+                      label: t.studio.generatingStage1,
+                      done: elapsedSeconds >= 3,
+                      active: elapsedSeconds < 3,
+                    },
+                    {
+                      label: t.studio.generatingStage2,
+                      done: elapsedSeconds >= Math.round(estimatedInfo.targetSec * 0.65),
+                      active:
+                        elapsedSeconds >= 3 &&
+                        elapsedSeconds < Math.round(estimatedInfo.targetSec * 0.65),
+                    },
+                    {
+                      label: t.studio.generatingStage3,
+                      done: false,
+                      active:
+                        elapsedSeconds >= Math.round(estimatedInfo.targetSec * 0.65),
+                    },
+                  ].map((stage) => (
+                    <li
+                      key={stage.label}
+                      className={`flex items-center gap-2.5 ${
+                        stage.done
+                          ? "text-ink"
+                          : stage.active
+                          ? "font-medium text-rail-ink"
+                          : "text-muted/70"
+                      }`}
+                    >
+                      {stage.done ? (
+                        <CheckCircle2
+                          className="h-4 w-4 shrink-0 text-emerald-600"
+                          aria-hidden="true"
+                        />
+                      ) : stage.active ? (
+                        <Loader2
+                          className="h-4 w-4 shrink-0 animate-spin text-rail"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="h-4 w-4 shrink-0 rounded-full border border-control"
+                        />
+                      )}
+                      <span>{stage.label}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          ) : !output ? (
             <div className="flex min-h-[420px] flex-col items-center justify-center rounded-xl border border-dashed border-control bg-white p-10 text-center">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-rail-soft text-rail">
                 <PenLine className="h-5 w-5" aria-hidden="true" />
@@ -828,38 +897,50 @@ export default function ContentStudioPage() {
                           </>
                         )}
                       </button>
-                      <button
-                        type="button"
-                        onClick={handleOpenSaveModal}
-                        className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${
-                          currentSavedId
-                            ? "border border-rail-border bg-rail-soft text-rail-ink hover:bg-rail-border/50"
-                            : "bg-rail text-white hover:bg-rail-hover"
-                        }`}
-                      >
-                        <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-                        {currentSavedId
-                          ? t.studio.savedToCalendar
-                          : t.studio.saveToCalendar}
-                      </button>
+                      {currentSavedId && (
+                        isGuest ? (
+                          <button
+                            type="button"
+                            onClick={() => openUpgradeModal("guest_limit")}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-rail px-3 text-xs font-semibold text-white transition hover:bg-rail-hover"
+                          >
+                            <CalendarDays
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                            {t.studio.openInCalendarBtn}
+                            <ArrowUpRight
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                          </button>
+                        ) : (
+                          <Link
+                            href={`/calendar/${currentSavedId}`}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-rail px-3 text-xs font-semibold text-white transition hover:bg-rail-hover"
+                          >
+                            <CalendarDays
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                            {t.studio.openInCalendarBtn}
+                            <ArrowUpRight
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                          </Link>
+                        )
+                      )}
                     </div>
                   </div>
 
-                  {savedBanner && (
-                    <div
-                      role="status"
-                      className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-emerald-200/80 pt-3 text-xs text-emerald-900"
-                    >
-                      <span className="inline-flex items-center gap-1.5 font-medium">
-                        <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-                        {t.studio.savedToCalendar} ({scheduleDate})
-                      </span>
-                      <Link
-                        href="/calendar"
-                        className="font-semibold text-rail-ink hover:underline"
-                      >
-                        {t.studio.openCalendar}
-                      </Link>
+                  {currentSavedId && (
+                    <div className="mt-2.5 flex items-center gap-1.5 border-t border-hairline/70 pt-2.5 text-xs text-muted">
+                      <Check
+                        className="h-3.5 w-3.5 shrink-0 text-emerald-700"
+                        aria-hidden="true"
+                      />
+                      <span>{t.studio.draftStatusBadge}</span>
                     </div>
                   )}
 
@@ -924,7 +1005,7 @@ export default function ContentStudioPage() {
                         aria-label="Edit output title"
                         value={output.title}
                         onChange={(e) =>
-                          setOutput({ ...output, title: e.target.value })
+                          applyOutputUpdate({ ...output, title: e.target.value })
                         }
                         className="h-9 w-full rounded-lg border border-control bg-white px-3 text-base font-semibold text-ink focus:border-rail"
                       />
@@ -1005,16 +1086,74 @@ export default function ContentStudioPage() {
                           key={idx}
                           className="space-y-2.5 rounded-xl border border-hairline bg-canvas p-4 text-[13.5px]"
                         >
-                          <div className="flex flex-wrap items-center gap-2">
-                            {seg.timecode && (
-                              <span className="rounded-md bg-rail-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-rail-ink">
-                                {seg.timecode}
+                          {isEditingOutput ? (
+                            <div className="grid grid-cols-2 gap-2">
+                              <input
+                                type="text"
+                                aria-label={`Segment ${idx + 1} timestamp`}
+                                value={seg.timecode ?? ""}
+                                onChange={(e) => {
+                                  const next = [...output.segments];
+                                  next[idx] = {
+                                    ...seg,
+                                    timecode: e.target.value,
+                                  };
+                                  applyOutputUpdate({
+                                    ...output,
+                                    segments: next,
+                                  });
+                                }}
+                                placeholder={t.studio.timestampPlaceholder}
+                                className="h-8 rounded-lg border border-control bg-white px-2.5 font-mono text-xs text-ink focus:border-rail"
+                              />
+                              <div className="flex items-center gap-1">
+                                <input
+                                  type="text"
+                                  aria-label={`Segment ${idx + 1} beat`}
+                                  value={seg.section}
+                                  onChange={(e) => {
+                                    const next = [...output.segments];
+                                    next[idx] = {
+                                      ...seg,
+                                      section: e.target.value,
+                                    };
+                                    applyOutputUpdate({
+                                      ...output,
+                                      segments: next,
+                                    });
+                                  }}
+                                  placeholder={t.studio.beatPlaceholder}
+                                  className="h-8 w-full rounded-lg border border-control bg-white px-2.5 text-xs font-semibold text-ink focus:border-rail"
+                                />
+                                {output.segments.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setPendingDeleteBeat({
+                                        idx,
+                                        label: seg.section || `Beat ${idx + 1}`,
+                                      })
+                                    }
+                                    aria-label={`Remove segment ${idx + 1}`}
+                                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-red-50 hover:text-red-700"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap items-center gap-2">
+                              {seg.timecode && (
+                                <span className="rounded-md bg-rail-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-rail-ink">
+                                  {seg.timecode}
+                                </span>
+                              )}
+                              <span className="font-semibold text-ink">
+                                {seg.section}
                               </span>
-                            )}
-                            <span className="font-semibold text-ink">
-                              {seg.section}
-                            </span>
-                          </div>
+                            </div>
+                          )}
                           <div>
                             <div className="text-xs font-medium text-muted">
                               Visual cue
@@ -1030,7 +1169,7 @@ export default function ContentStudioPage() {
                                     ...seg,
                                     visualCue: e.target.value,
                                   };
-                                  setOutput({ ...output, segments: next });
+                                  applyOutputUpdate({ ...output, segments: next });
                                 }}
                                 className="mt-1 w-full rounded-lg border border-control bg-white p-2.5 text-sm text-ink"
                               />
@@ -1061,7 +1200,7 @@ export default function ContentStudioPage() {
                                     ...seg,
                                     audioVoiceover: e.target.value,
                                   };
-                                  setOutput({ ...output, segments: next });
+                                  applyOutputUpdate({ ...output, segments: next });
                                 }}
                                 className="mt-1 w-full rounded-lg border border-control bg-white p-2.5 text-sm text-ink"
                               />
@@ -1098,14 +1237,76 @@ export default function ContentStudioPage() {
                           {output.segments.map((seg, idx) => (
                             <tr key={idx} className="align-top">
                               <td className="px-4 py-4">
-                                {seg.timecode && (
-                                  <div className="mb-1 inline-block rounded-md bg-rail-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-rail-ink">
-                                    {seg.timecode}
+                                {isEditingOutput ? (
+                                  <div className="space-y-1.5">
+                                    <input
+                                      type="text"
+                                      aria-label={`Segment ${idx + 1} timestamp`}
+                                      value={seg.timecode ?? ""}
+                                      onChange={(e) => {
+                                        const next = [...output.segments];
+                                        next[idx] = {
+                                          ...seg,
+                                          timecode: e.target.value,
+                                        };
+                                        applyOutputUpdate({
+                                          ...output,
+                                          segments: next,
+                                        });
+                                      }}
+                                      placeholder={t.studio.timestampPlaceholder}
+                                      className="h-8 w-full rounded-lg border border-control bg-white px-2 font-mono text-xs text-ink focus:border-rail"
+                                    />
+                                    <div className="flex items-center gap-1">
+                                      <input
+                                        type="text"
+                                        aria-label={`Segment ${idx + 1} beat`}
+                                        value={seg.section}
+                                        onChange={(e) => {
+                                          const next = [...output.segments];
+                                          next[idx] = {
+                                            ...seg,
+                                            section: e.target.value,
+                                          };
+                                          applyOutputUpdate({
+                                            ...output,
+                                            segments: next,
+                                          });
+                                        }}
+                                        placeholder={t.studio.beatPlaceholder}
+                                        className="h-8 w-full rounded-lg border border-control bg-white px-2 text-xs font-semibold text-ink focus:border-rail"
+                                      />
+                                      {output.segments.length > 1 && (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setPendingDeleteBeat({
+                                              idx,
+                                              label:
+                                                seg.section ||
+                                                `Beat ${idx + 1}`,
+                                            })
+                                          }
+                                          aria-label={`Remove segment ${idx + 1}`}
+                                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-red-50 hover:text-red-700"
+                                        >
+                                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                        </button>
+                                      )}
+                                    </div>
                                   </div>
+                                ) : (
+                                  <>
+                                    {seg.timecode && (
+                                      <div className="mb-1 inline-block rounded-md bg-rail-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-rail-ink">
+                                        {seg.timecode}
+                                      </div>
+                                    )}
+                                    <div className="font-semibold text-ink">
+                                      {seg.section}
+                                    </div>
+                                  </>
                                 )}
-                                <div className="font-semibold text-ink">
-                                  {seg.section}
-                                </div>
                               </td>
                               <td className="px-4 py-4 leading-relaxed text-muted">
                                 {isEditingOutput ? (
@@ -1119,7 +1320,7 @@ export default function ContentStudioPage() {
                                         ...seg,
                                         visualCue: e.target.value,
                                       };
-                                      setOutput({ ...output, segments: next });
+                                      applyOutputUpdate({ ...output, segments: next });
                                     }}
                                     className="w-full rounded-lg border border-control bg-white p-2 text-sm text-ink"
                                   />
@@ -1145,7 +1346,7 @@ export default function ContentStudioPage() {
                                         ...seg,
                                         audioVoiceover: e.target.value,
                                       };
-                                      setOutput({ ...output, segments: next });
+                                      applyOutputUpdate({ ...output, segments: next });
                                     }}
                                     className="w-full rounded-lg border border-control bg-white p-2 text-sm text-ink"
                                   />
@@ -1164,6 +1365,30 @@ export default function ContentStudioPage() {
                         </tbody>
                       </table>
                     </div>
+
+                    {isEditingOutput && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          applyOutputUpdate({
+                            ...output,
+                            segments: [
+                              ...output.segments,
+                              {
+                                timecode: "",
+                                section: `Beat ${output.segments.length + 1}`,
+                                visualCue: "",
+                                audioVoiceover: "",
+                              },
+                            ],
+                          });
+                        }}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-dashed border-control bg-white px-3.5 text-xs font-medium text-ink transition hover:border-rail hover:text-rail-ink"
+                      >
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t.studio.addBeatBtn}
+                      </button>
+                    )}
                   </>
                 )}
 
@@ -1191,7 +1416,7 @@ export default function ContentStudioPage() {
                                       ...slide,
                                       headline: e.target.value,
                                     };
-                                    setOutput({ ...output, slides: next });
+                                    applyOutputUpdate({ ...output, slides: next });
                                   }}
                                   className="h-9 w-full rounded-lg border border-control bg-white px-2.5 text-sm font-semibold text-ink"
                                 />
@@ -1205,7 +1430,7 @@ export default function ContentStudioPage() {
                                       ...slide,
                                       body: e.target.value,
                                     };
-                                    setOutput({ ...output, slides: next });
+                                    applyOutputUpdate({ ...output, slides: next });
                                   }}
                                   className="w-full rounded-lg border border-control bg-white p-2 text-sm text-ink"
                                 />
@@ -1249,7 +1474,7 @@ export default function ContentStudioPage() {
                             aria-label="Carousel caption"
                             value={output.caption}
                             onChange={(e) =>
-                              setOutput({ ...output, caption: e.target.value })
+                              applyOutputUpdate({ ...output, caption: e.target.value })
                             }
                             className="mt-2 w-full rounded-lg border border-control bg-white p-2.5 text-sm text-ink"
                           />
@@ -1278,7 +1503,7 @@ export default function ContentStudioPage() {
                           aria-label="Primary post copy"
                           value={output.post.mainCopy}
                           onChange={(e) =>
-                            setOutput({
+                            applyOutputUpdate({
                               ...output,
                               post: {
                                 ...output.post,
@@ -1335,7 +1560,7 @@ export default function ContentStudioPage() {
                                   ...output.post.alternativeHooks,
                                 ] as [string, string];
                                 hooks[idx] = e.target.value;
-                                setOutput({
+                                applyOutputUpdate({
                                   ...output,
                                   post: {
                                     ...output.post,
@@ -1372,7 +1597,7 @@ export default function ContentStudioPage() {
                             aria-label={t.studio.captionHook}
                             value={output.caption.hook}
                             onChange={(e) =>
-                              setOutput({
+                              applyOutputUpdate({
                                 ...output,
                                 caption: {
                                   ...output.caption,
@@ -1405,7 +1630,7 @@ export default function ContentStudioPage() {
                             aria-label={t.studio.captionBody}
                             value={output.caption.body}
                             onChange={(e) =>
-                              setOutput({
+                              applyOutputUpdate({
                                 ...output,
                                 caption: {
                                   ...output.caption,
@@ -1438,7 +1663,7 @@ export default function ContentStudioPage() {
                             aria-label={t.studio.captionCta}
                             value={output.caption.cta}
                             onChange={(e) =>
-                              setOutput({
+                              applyOutputUpdate({
                                 ...output,
                                 caption: {
                                   ...output.caption,
@@ -1488,147 +1713,33 @@ export default function ContentStudioPage() {
         </section>
       </div>
 
-      {/* Save to Calendar Modal */}
-      {saveModalOpen && output && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="save-calendar-modal-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSaveModalOpen(false);
-          }}
-        >
-          <div className="w-full max-w-md rounded-2xl border border-hairline bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-hairline px-6 py-4">
-              <h2
-                id="save-calendar-modal-title"
-                className="text-base font-semibold text-ink"
-              >
-                {t.studio.saveModalTitle}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setSaveModalOpen(false)}
-                aria-label="Close modal"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-subtle hover:text-ink"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <form
-              onSubmit={handleConfirmSaveToCalendar}
-              className="space-y-4 p-6"
-            >
-              <div className="rounded-xl border border-hairline bg-subtle/60 px-3.5 py-2.5">
-                <div className="text-xs text-muted">
-                  {output.format === "video_script"
-                    ? t.studio.formatVideo
-                    : output.format === "carousel"
-                    ? t.studio.formatCarousel
-                    : output.format === "caption"
-                    ? t.studio.formatCaption
-                    : t.studio.formatSinglePost}
-                </div>
-                <div className="mt-0.5 truncate text-sm font-semibold text-ink">
-                  {output.title}
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="calendar-schedule-date"
-                  className="mb-1.5 block text-xs font-medium text-muted"
-                >
-                  {t.studio.scheduledDateLabel}
-                </label>
-                <input
-                  id="calendar-schedule-date"
-                  type="date"
-                  required
-                  value={scheduleDate}
-                  onChange={(e) => setScheduleDate(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-control bg-white px-3.5 text-sm text-ink focus:border-rail"
-                />
-              </div>
-
-              <div>
-                <div className="mb-1.5 text-xs font-medium text-muted">
-                  {t.studio.statusLabel}
-                </div>
-                <div
-                  role="group"
-                  aria-label={t.studio.statusLabel}
-                  className="grid grid-cols-3 rounded-xl bg-segment p-1"
-                >
-                  {(
-                    [
-                      { id: "draft", label: t.calendar.statusDraft },
-                      { id: "scheduled", label: t.calendar.statusScheduled },
-                      { id: "published", label: t.calendar.statusPublished },
-                    ] as const
-                  ).map((st) => (
-                    <button
-                      key={st.id}
-                      type="button"
-                      onClick={() => setScheduleStatus(st.id)}
-                      aria-pressed={scheduleStatus === st.id}
-                      className={`min-h-[34px] rounded-lg px-2 py-1 text-xs font-medium transition ${
-                        scheduleStatus === st.id
-                          ? "bg-white text-ink shadow-sm"
-                          : "text-muted hover:text-ink"
-                      }`}
-                    >
-                      {st.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <div className="mb-1.5 text-xs font-medium text-muted">
-                  {t.studio.channelLabel}
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {CHANNEL_OPTIONS.map((ch) => (
-                    <button
-                      key={ch}
-                      type="button"
-                      onClick={() => setScheduleChannel(ch)}
-                      aria-pressed={scheduleChannel === ch}
-                      className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                        scheduleChannel === ch
-                          ? "bg-rail text-white"
-                          : "bg-subtle text-muted hover:bg-segment hover:text-ink"
-                      }`}
-                    >
-                      {ch}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setSaveModalOpen(false)}
-                  className="h-9 rounded-lg border border-hairline bg-white px-4 text-xs font-medium text-ink hover:bg-subtle"
-                >
-                  {t.nav.cancel}
-                </button>
-                <button
-                  type="submit"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-rail px-4 text-xs font-semibold text-white hover:bg-rail-hover"
-                >
-                  <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-                  {t.studio.saveConfirmBtn}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={pendingDeleteBeat !== null}
+        title={
+          uiLanguage === "id" ? "Hapus segmen video?" : "Delete video beat?"
+        }
+        description={
+          pendingDeleteBeat
+            ? uiLanguage === "id"
+              ? `Segmen "${pendingDeleteBeat.label}" akan dihapus dari naskah video ini.`
+              : `"${pendingDeleteBeat.label}" will be removed from this video script.`
+            : ""
+        }
+        confirmLabel={uiLanguage === "id" ? "Hapus" : "Delete"}
+        cancelLabel={t.modals.cancel}
+        onConfirm={() => {
+          if (pendingDeleteBeat && output?.format === "video_script") {
+            applyOutputUpdate({
+              ...output,
+              segments: output.segments.filter(
+                (_, i) => i !== pendingDeleteBeat.idx
+              ),
+            });
+          }
+          setPendingDeleteBeat(null);
+        }}
+        onCancel={() => setPendingDeleteBeat(null)}
+      />
     </div>
   );
 }

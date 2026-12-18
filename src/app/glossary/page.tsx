@@ -12,6 +12,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useBrandRail } from "@/context/brandrail-context";
 import { CopyLanguage } from "@/types/brandrail";
 
@@ -36,6 +37,7 @@ export default function GlossaryPage() {
     addForbiddenWord,
     deleteForbiddenWord,
     openUpgradeModal,
+    uiLanguage,
     t,
   } = useBrandRail();
 
@@ -44,6 +46,11 @@ export default function GlossaryPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [pendingDeleteRule, setPendingDeleteRule] = useState<{
+    type: "term" | "message" | "forbidden";
+    id: string;
+    label: string;
+  } | null>(null);
 
   const [preferredTerm, setPreferredTerm] = useState("");
   const [avoidedTerm, setAvoidedTerm] = useState("");
@@ -731,10 +738,13 @@ export default function GlossaryPage() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => {
-                              deleteGlossaryTerm(item.id);
-                              notify("Term removed.");
-                            }}
+                            onClick={() =>
+                              setPendingDeleteRule({
+                                type: "term",
+                                id: item.id,
+                                label: item.preferredTerm,
+                              })
+                            }
                             aria-label={`Delete ${item.preferredTerm}`}
                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-red-50 hover:text-red-700"
                           >
@@ -866,10 +876,13 @@ export default function GlossaryPage() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => {
-                              deleteKeyMessage(msg.id);
-                              notify("Key message removed.");
-                            }}
+                            onClick={() =>
+                              setPendingDeleteRule({
+                                type: "message",
+                                id: msg.id,
+                                label: msg.title,
+                              })
+                            }
                             aria-label={`Delete ${msg.title}`}
                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-red-50 hover:text-red-700"
                           >
@@ -927,10 +940,13 @@ export default function GlossaryPage() {
                     <td className="px-5 py-4 text-right">
                       <button
                         type="button"
-                        onClick={() => {
-                          deleteForbiddenWord(fw.id);
-                          notify(`"${fw.term}" removed.`);
-                        }}
+                        onClick={() =>
+                          setPendingDeleteRule({
+                            type: "forbidden",
+                            id: fw.id,
+                            label: fw.term,
+                          })
+                        }
                         aria-label={`Delete ${fw.term}`}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-red-50 hover:text-red-700"
                       >
@@ -955,6 +971,57 @@ export default function GlossaryPage() {
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
+
+      <ConfirmDialog
+        open={pendingDeleteRule !== null}
+        title={
+          pendingDeleteRule?.type === "term"
+            ? uiLanguage === "id"
+              ? "Hapus pasangan istilah?"
+              : "Delete terminology pair?"
+            : pendingDeleteRule?.type === "message"
+              ? uiLanguage === "id"
+                ? "Hapus pesan kunci?"
+                : "Delete key message?"
+              : uiLanguage === "id"
+                ? "Hapus kata terlarang?"
+                : "Delete forbidden phrase?"
+        }
+        description={
+          pendingDeleteRule
+            ? uiLanguage === "id"
+              ? `Aturan "${pendingDeleteRule.label}" akan dihapus dari glosarium brand ini.`
+              : `"${pendingDeleteRule.label}" will be removed from this brand's rules.`
+            : ""
+        }
+        confirmLabel={uiLanguage === "id" ? "Hapus" : "Delete"}
+        cancelLabel={t.modals.cancel}
+        onConfirm={() => {
+          if (!pendingDeleteRule) return;
+          if (pendingDeleteRule.type === "term") {
+            deleteGlossaryTerm(pendingDeleteRule.id);
+            notify(
+              uiLanguage === "id" ? "Istilah dihapus." : "Term removed."
+            );
+          } else if (pendingDeleteRule.type === "message") {
+            deleteKeyMessage(pendingDeleteRule.id);
+            notify(
+              uiLanguage === "id"
+                ? "Pesan kunci dihapus."
+                : "Key message removed."
+            );
+          } else {
+            deleteForbiddenWord(pendingDeleteRule.id);
+            notify(
+              uiLanguage === "id"
+                ? `"${pendingDeleteRule.label}" dihapus.`
+                : `"${pendingDeleteRule.label}" removed.`
+            );
+          }
+          setPendingDeleteRule(null);
+        }}
+        onCancel={() => setPendingDeleteRule(null)}
+      />
     </div>
   );
 }
