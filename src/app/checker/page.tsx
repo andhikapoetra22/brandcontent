@@ -40,6 +40,7 @@ function getDraftStorageKey(brandId: string): string {
 export default function BrandAlignmentCheckerPage() {
   const {
     activeBrand,
+    displayBrandName,
     brandGlossaryTerms,
     brandForbiddenWords,
     geminiApiKey,
@@ -306,7 +307,7 @@ export default function BrandAlignmentCheckerPage() {
           {t.checker.title}
         </h1>
         <p className="mt-1 text-sm text-muted">
-          {t.checker.subtitle(activeBrand.name)}
+          {t.checker.subtitle(displayBrandName)}
         </p>
       </div>
 

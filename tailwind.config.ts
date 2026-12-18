@@ -9,20 +9,20 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        canvas: "#FAF9F6",
+        canvas: "#FFFFFF",
         surface: "#FFFFFF",
-        subtle: "#F3F2EE",
-        segment: "#EAE8E2",
-        ink: "#18181B",
-        muted: "#52525B",
-        hairline: "#E7E5DF",
-        control: "#C9C6BE",
+        subtle: "#F8FAFC",
+        segment: "#F1F5F9",
+        ink: "#0F172A",
+        muted: "#475569",
+        hairline: "#E2E8F0",
+        control: "#CBD5E1",
         rail: {
-          DEFAULT: "#0F5D66",
-          hover: "#0B4A52",
-          soft: "#EAF5F6",
-          ink: "#0B4A52",
-          border: "#BEDEE2",
+          DEFAULT: "#0F5A5E",
+          hover: "#0B464A",
+          soft: "#F0FDFA",
+          ink: "#0F5A5E",
+          border: "#B5E4E8",
         },
       },
       fontFamily: {

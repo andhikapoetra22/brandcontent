@@ -160,6 +160,7 @@ export interface BrandProfile {
 export interface WorkspaceState {
   plan: PlanTier;
   generationsUsed: number;
+  guestGenerationsUsed?: number;
   generationsLimit: number;
   activeBrandId: string;
   brands: BrandProfile[];
@@ -169,8 +170,17 @@ export interface WorkspaceState {
   generatedHistory: GeneratedContent[];
 }
 
+export const GUEST_TIER_LIMITS = {
+  maxBrands: 1,
+  maxVoicePillars: 1,
+  maxGenerations: 2,
+} as const;
+
 export const FREE_TIER_LIMITS = {
   maxBrands: 1,
-  maxRulesTotal: 25,
-  maxMonthlyGenerations: 10,
+  maxVoicePillars: 1,
+  maxTerminology: 3,
+  maxKeyMessages: 1,
+  maxForbiddenWords: 3,
+  maxMonthlyGenerations: 5,
 } as const;

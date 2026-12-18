@@ -35,7 +35,11 @@ export function describeUserPersona(brand: BrandProfile): string {
   return lines.join("\n");
 }
 
-export function buildBrandPillarsPrompt(brand: BrandProfile): string {
+export function buildBrandPillarsPrompt(
+  brand: BrandProfile,
+  count: number = 3
+): string {
+  const safeCount = Math.max(1, Math.min(3, Math.round(count)));
   const langLabel =
     brand.primaryLanguage === "id"
       ? "Natural, modern Indonesian (Bahasa Indonesia sehari-hari yang profesional & tidak kaku)"
@@ -44,10 +48,10 @@ export function buildBrandPillarsPrompt(brand: BrandProfile): string {
       : "Bilingual: natural modern Indonesian with crisp English phrasing where appropriate";
 
   return `You are a senior Brand Voice Strategist.
-Generate 3 distinct, actionable Brand Voice Pillars for the following brand.
+Generate ${safeCount} distinct, actionable Brand Voice Pillar${safeCount > 1 ? "s" : ""} for the following brand.
 
-Brand Name: ${brand.name}
-Business & Product Description: ${brand.description}
+Brand Name: ${brand.name || "Untitled Brand"}
+Business & Product Description: ${brand.description || "General consumer/business brand"}
 Brand Personality (Aaker): ${brand.archetypeId || "custom"}
 ${describeUserPersona(brand)}
 Primary Output Language: ${langLabel}
@@ -56,6 +60,7 @@ NN/g Voice Dimension Scores (1-5):
 ${describeVoiceDimensions(brand)}
 
 Requirements:
+- Return exactly ${safeCount} pillar${safeCount > 1 ? "s" : ""} in the "pillars" array.
 - Every pillar must have a concise title, a 1-sentence behavioral description, one concrete "onBrandExample" copy snippet tailored to this exact business, and one contrasting "offBrandExample" copy snippet showing what NOT to sound like.
 - Write all fields in ${langLabel}.
 - Return strictly valid JSON matching the requested schema.`;
@@ -186,7 +191,7 @@ Structure the "segments" array into ${beatGuide} that add up cleanly from 00:00 
   if (format === "carousel") {
     const slideCount =
       options?.slideCount && options.slideCount >= 3
-        ? Math.min(Math.round(options.slideCount), 10)
+        ? Math.min(Math.round(options.slideCount), 20)
         : 6;
 
     return `Create an educational/promotional Instagram & LinkedIn Carousel for the following campaign brief:

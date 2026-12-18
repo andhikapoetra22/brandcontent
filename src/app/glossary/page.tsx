@@ -6,25 +6,27 @@ import {
   ArrowRight,
   Check,
   Edit3,
+  Info,
   Plus,
   Search,
   Trash2,
   X,
 } from "lucide-react";
 import { useBrandRail } from "@/context/brandrail-context";
-import { CopyLanguage, FREE_TIER_LIMITS } from "@/types/brandrail";
+import { CopyLanguage } from "@/types/brandrail";
 
 type VaultTab = "terminology" | "key_messages" | "forbidden";
 
 export default function GlossaryPage() {
   const {
-    state,
     activeBrand,
+    displayBrandName,
     brandGlossaryTerms,
     brandKeyMessages,
     brandForbiddenWords,
-    totalRulesCount,
-    canAddRule,
+    canAddTerminology,
+    canAddKeyMessage,
+    canAddForbiddenWord,
     addGlossaryTerm,
     updateGlossaryTerm,
     deleteGlossaryTerm,
@@ -73,7 +75,6 @@ export default function GlossaryPage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [showAddForm]);
 
-  const isPro = state.plan === "pro";
   const isBilingual = activeBrand.primaryLanguage === "both";
   const effectiveCopyLang: CopyLanguage =
     activeBrand.primaryLanguage === "both"
@@ -145,8 +146,16 @@ export default function GlossaryPage() {
   };
 
   const handleOpenAdd = () => {
-    if (!canAddRule) {
-      openUpgradeModal("rule_limit");
+    if (activeTab === "terminology" && !canAddTerminology) {
+      openUpgradeModal("terminology_limit");
+      return;
+    }
+    if (activeTab === "key_messages" && !canAddKeyMessage) {
+      openUpgradeModal("key_message_limit");
+      return;
+    }
+    if (activeTab === "forbidden" && !canAddForbiddenWord) {
+      openUpgradeModal("forbidden_limit");
       return;
     }
     setShowAddForm((v) => !v);
@@ -217,7 +226,7 @@ export default function GlossaryPage() {
             {t.glossary.title}
           </h1>
           <p className="mt-1 text-sm text-muted">
-            {t.glossary.subtitle(activeBrand.name)}
+            {t.glossary.subtitle(displayBrandName)}
           </p>
         </div>
 
@@ -253,11 +262,6 @@ export default function GlossaryPage() {
                 {t.brandDna.langEnglish}
               </button>
             </div>
-          )}
-          {!isPro && (
-            <span className="rounded-full bg-white px-3 py-1 font-mono text-xs text-muted ring-1 ring-hairline">
-              {totalRulesCount} / {FREE_TIER_LIMITS.maxRulesTotal} free rules
-            </span>
           )}
           <button
             type="button"
@@ -592,17 +596,22 @@ export default function GlossaryPage() {
 
       {/* TAB 1: Terminology Table */}
       {activeTab === "terminology" && (
-        <div
-          role="tabpanel"
-          className="overflow-x-auto rounded-xl border border-hairline bg-white shadow-[0_1px_2px_rgba(24,24,27,0.03)]"
-        >
-          {filteredGlossary.length === 0 ? (
-            <div className="p-12 text-center text-sm text-muted">
-              {normalizedQuery
-                ? `No terminology rules matching "${searchQuery}".`
-                : 'No terminology pairs yet. Click "Add term" to create your first rule.'}
-            </div>
-          ) : (
+        <div role="tabpanel" className="space-y-3">
+          <div className="flex items-start gap-2.5 rounded-xl border border-hairline bg-white/80 px-4 py-3 text-xs leading-relaxed text-muted">
+            <Info
+              className="mt-0.5 h-4 w-4 shrink-0 text-rail"
+              aria-hidden="true"
+            />
+            <p>{t.glossary.terminologyHelp}</p>
+          </div>
+          <div className="overflow-x-auto rounded-xl border border-hairline bg-white shadow-[0_1px_2px_rgba(24,24,27,0.03)]">
+            {filteredGlossary.length === 0 ? (
+              <div className="p-12 text-center text-sm text-muted">
+                {normalizedQuery
+                  ? `No terminology rules matching "${searchQuery}".`
+                  : t.glossary.emptyTerms}
+              </div>
+            ) : (
             <table className="w-full min-w-[580px] border-collapse text-left text-[14px]">
               <thead>
                 <tr className="border-b border-hairline bg-subtle/60 text-xs font-medium text-muted">
@@ -739,21 +748,26 @@ export default function GlossaryPage() {
               </tbody>
             </table>
           )}
+          </div>
         </div>
       )}
 
       {/* TAB 2: Key Messages Table */}
       {activeTab === "key_messages" && (
         <div role="tabpanel" className="space-y-3">
-          <p className="text-xs text-muted">
-            {t.glossary.keyMessagesHelp}
-          </p>
+          <div className="flex items-start gap-2.5 rounded-xl border border-hairline bg-white/80 px-4 py-3 text-xs leading-relaxed text-muted">
+            <Info
+              className="mt-0.5 h-4 w-4 shrink-0 text-rail"
+              aria-hidden="true"
+            />
+            <p>{t.glossary.keyMessagesHelp}</p>
+          </div>
           <div className="overflow-x-auto rounded-xl border border-hairline bg-white shadow-[0_1px_2px_rgba(24,24,27,0.03)]">
           {filteredMessages.length === 0 ? (
             <div className="p-12 text-center text-sm text-muted">
               {normalizedQuery
                 ? `No key messages matching "${searchQuery}".`
-                : 'No key messages saved yet. Click "Add message" to create one.'}
+                : t.glossary.emptyMessages}
             </div>
           ) : (
             <table className="w-full min-w-[540px] border-collapse text-left text-[14px]">
@@ -875,17 +889,22 @@ export default function GlossaryPage() {
 
       {/* TAB 3: Forbidden List Table */}
       {activeTab === "forbidden" && (
-        <div
-          role="tabpanel"
-          className="overflow-x-auto rounded-xl border border-hairline bg-white shadow-[0_1px_2px_rgba(24,24,27,0.03)]"
-        >
-          {filteredForbidden.length === 0 ? (
-            <div className="p-12 text-center text-sm text-muted">
-              {normalizedQuery
-                ? `No forbidden phrases matching "${searchQuery}".`
-                : 'No forbidden phrases yet. Click "Add list" to block claims or competitor names.'}
-            </div>
-          ) : (
+        <div role="tabpanel" className="space-y-3">
+          <div className="flex items-start gap-2.5 rounded-xl border border-hairline bg-white/80 px-4 py-3 text-xs leading-relaxed text-muted">
+            <Info
+              className="mt-0.5 h-4 w-4 shrink-0 text-rail"
+              aria-hidden="true"
+            />
+            <p>{t.glossary.forbiddenHelp}</p>
+          </div>
+          <div className="overflow-x-auto rounded-xl border border-hairline bg-white shadow-[0_1px_2px_rgba(24,24,27,0.03)]">
+            {filteredForbidden.length === 0 ? (
+              <div className="p-12 text-center text-sm text-muted">
+                {normalizedQuery
+                  ? `No forbidden phrases matching "${searchQuery}".`
+                  : t.glossary.emptyForbidden}
+              </div>
+            ) : (
             <table className="w-full min-w-[480px] border-collapse text-left text-[14px]">
               <thead>
                 <tr className="border-b border-hairline bg-subtle/60 text-xs font-medium text-muted">
@@ -923,6 +942,7 @@ export default function GlossaryPage() {
               </tbody>
             </table>
           )}
+          </div>
         </div>
       )}
 

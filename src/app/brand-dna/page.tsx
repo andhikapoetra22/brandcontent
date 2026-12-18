@@ -55,10 +55,22 @@ const EMPTY_PERSONA: UserPersona = {
 };
 
 export default function BrandDnaPage() {
-  const { activeBrand, updateActiveBrand, geminiApiKey, uiLanguage, t } =
-    useBrandRail();
+  const {
+    activeBrand,
+    displayBrandName,
+    updateActiveBrand,
+    geminiApiKey,
+    uiLanguage,
+    isGuest,
+    isPro,
+    canAddVoicePillar,
+    openUpgradeModal,
+    t,
+  } = useBrandRail();
 
-  const [activeTab, setActiveTab] = useState<BrandDnaTab>("voice");
+  const [activeTab, setActiveTab] = useState<BrandDnaTab>(() =>
+    activeBrand.name.trim() ? "voice" : "profile"
+  );
   const [previewLang, setPreviewLang] = useState<CopyLanguage>("id");
   const [goalInput, setGoalInput] = useState("");
   const [painInput, setPainInput] = useState("");
@@ -74,8 +86,10 @@ export default function BrandDnaPage() {
       tab === "profile"
     ) {
       setActiveTab(tab);
+    } else if (!activeBrand.name.trim()) {
+      setActiveTab("profile");
     }
-  }, []);
+  }, [activeBrand.name]);
 
   const persona: UserPersona = activeBrand.userPersona ?? EMPTY_PERSONA;
 
@@ -215,6 +229,16 @@ export default function BrandDnaPage() {
   };
 
   const handleGeneratePillars = async () => {
+    if (!canAddVoicePillar) {
+      openUpgradeModal(isGuest ? "guest_limit" : "pillar_limit");
+      return;
+    }
+
+    if (!activeBrand.name.trim() || !activeBrand.description.trim()) {
+      setApiError(t.brandDna.fillProfileFirst);
+      return;
+    }
+
     setIsGenerating(true);
     setApiError(null);
 
@@ -226,10 +250,12 @@ export default function BrandDnaPage() {
         headers["x-gemini-api-key"] = geminiApiKey;
       }
 
+      const maxPillars = isPro ? 3 : 1;
+
       const res = await fetch("/api/gemini/brand-pillars", {
         method: "POST",
         headers,
-        body: JSON.stringify({ brand: activeBrand }),
+        body: JSON.stringify({ brand: activeBrand, maxPillars }),
       });
 
       const data = await res.json();
@@ -239,9 +265,16 @@ export default function BrandDnaPage() {
       }
 
       if (Array.isArray(data.pillars) && data.pillars.length > 0) {
-        updateActiveBrand({ voicePillars: data.pillars });
+        const nextPillars = isPro
+          ? data.pillars
+          : data.pillars.slice(0, 1);
+        updateActiveBrand({ voicePillars: nextPillars });
         setActiveTab("pillars");
-        showNotice("3 Voice Pillars baru berhasil dibuat.");
+        showNotice(
+          uiLanguage === "id"
+            ? `${nextPillars.length} pilar suara baru berhasil dibuat.`
+            : `${nextPillars.length} tailored voice pillar${nextPillars.length > 1 ? "s" : ""} generated.`
+        );
       }
     } catch (err) {
       setApiError(
@@ -253,6 +286,10 @@ export default function BrandDnaPage() {
   };
 
   const handleOpenAddPillar = () => {
+    if (!canAddVoicePillar) {
+      openUpgradeModal(isGuest ? "guest_limit" : "pillar_limit");
+      return;
+    }
     setNewPillarForm({
       title: "",
       description: "",
@@ -264,6 +301,11 @@ export default function BrandDnaPage() {
 
   const handleSubmitNewPillar = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canAddVoicePillar) {
+      setAddPillarOpen(false);
+      openUpgradeModal(isGuest ? "guest_limit" : "pillar_limit");
+      return;
+    }
     if (!newPillarForm.title.trim()) return;
     const newPillar: VoicePillar = {
       id: `pillar-${Date.now()}`,
@@ -276,7 +318,9 @@ export default function BrandDnaPage() {
       voicePillars: [...activeBrand.voicePillars, newPillar],
     });
     setAddPillarOpen(false);
-    showNotice("New voice pillar added.");
+    showNotice(
+      uiLanguage === "id" ? "Pilar suara ditambahkan." : "New voice pillar added."
+    );
   };
 
   const handleDeletePillar = (id: string) => {
@@ -315,7 +359,7 @@ export default function BrandDnaPage() {
             {t.brandDna.title}
           </h1>
           <p className="mt-1 text-sm text-muted">
-            {t.brandDna.subtitle(activeBrand.name)}
+            {t.brandDna.subtitle(displayBrandName)}
           </p>
         </div>
 
@@ -324,6 +368,19 @@ export default function BrandDnaPage() {
           role="tablist"
           aria-label="Brand DNA sections"
         >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "profile"}
+            onClick={() => setActiveTab("profile")}
+            className={`min-h-[36px] rounded-lg px-4 py-1.5 text-[13px] font-medium transition ${
+              activeTab === "profile"
+                ? "bg-white text-ink shadow-sm"
+                : "text-muted hover:text-ink"
+            }`}
+          >
+            {t.brandDna.tabProfile}
+          </button>
           <button
             type="button"
             role="tab"
@@ -365,19 +422,6 @@ export default function BrandDnaPage() {
             }`}
           >
             {t.brandDna.tabPersona}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "profile"}
-            onClick={() => setActiveTab("profile")}
-            className={`min-h-[36px] rounded-lg px-4 py-1.5 text-[13px] font-medium transition ${
-              activeTab === "profile"
-                ? "bg-white text-ink shadow-sm"
-                : "text-muted hover:text-ink"
-            }`}
-          >
-            {t.brandDna.tabProfile}
           </button>
         </div>
       </div>
@@ -693,10 +737,10 @@ export default function BrandDnaPage() {
 
             <div className="flex justify-end pt-2">
               <Link
-                href="/glossary"
+                href={isGuest ? "/studio" : "/glossary"}
                 className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-medium text-rail-ink transition hover:bg-rail-soft"
               >
-                {t.brandDna.nextGlossary}
+                {isGuest ? t.brandDna.nextStudio : t.brandDna.nextGlossary}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
@@ -713,7 +757,7 @@ export default function BrandDnaPage() {
                 {t.brandDna.pillarsHeader}
               </h2>
               <p className="mt-0.5 text-xs text-muted">
-                {t.brandDna.pillarsSub(activeBrand.name)}
+                {t.brandDna.pillarsSub(displayBrandName)}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -758,11 +802,10 @@ export default function BrandDnaPage() {
           {activeBrand.voicePillars.length === 0 ? (
             <div className="rounded-xl border border-dashed border-control bg-white p-12 text-center">
               <p className="text-sm font-semibold text-ink">
-                No voice pillars yet
+                {t.brandDna.emptyPillarsTitle}
               </p>
               <p className="mt-1 text-xs text-muted">
-                Click &ldquo;Add pillar&rdquo; or &ldquo;Generate with
-                Gemini&rdquo; to create On-Brand vs Off-Brand guidelines.
+                {t.brandDna.emptyPillarsDesc}
               </p>
             </div>
           ) : (
@@ -1217,8 +1260,8 @@ export default function BrandDnaPage() {
                   type="text"
                   value={activeBrand.name}
                   onChange={(e) => updateActiveBrand({ name: e.target.value })}
-                  placeholder="Nama brand"
-                  className="h-10 w-full rounded-lg border border-control bg-white px-3.5 text-sm text-ink focus:border-rail"
+                  placeholder={t.brandDna.brandNamePlaceholder}
+                  className="h-10 w-full rounded-lg border border-control bg-white px-3.5 text-sm text-ink placeholder:text-muted focus:border-rail"
                 />
               </div>
 
@@ -1259,8 +1302,8 @@ export default function BrandDnaPage() {
                 onChange={(e) =>
                   updateActiveBrand({ description: e.target.value })
                 }
-                placeholder="Jelaskan produk utama dan nilai jual brand..."
-                className="w-full rounded-lg border border-control bg-white px-3.5 py-2.5 text-sm leading-relaxed text-ink focus:border-rail"
+                placeholder={t.brandDna.businessDescPlaceholder}
+                className="w-full rounded-lg border border-control bg-white px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-muted focus:border-rail"
               />
             </div>
 
@@ -1278,9 +1321,20 @@ export default function BrandDnaPage() {
                 onChange={(e) =>
                   updateActiveBrand({ targetAudience: e.target.value })
                 }
-                placeholder="Siapa audiens utama yang Anda sapa?"
-                className="h-10 w-full rounded-lg border border-control bg-white px-3.5 text-sm text-ink focus:border-rail"
+                placeholder={t.brandDna.targetAudiencePlaceholder}
+                className="h-10 w-full rounded-lg border border-control bg-white px-3.5 text-sm text-ink placeholder:text-muted focus:border-rail"
               />
+            </div>
+
+            <div className="flex justify-end border-t border-hairline pt-4">
+              <button
+                type="button"
+                onClick={() => setActiveTab("voice")}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-rail px-4 text-xs font-semibold text-white transition hover:bg-rail-hover"
+              >
+                {t.brandDna.nextVoicePreview}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
             </div>
           </div>
         </div>

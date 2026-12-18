@@ -3,35 +3,44 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, UserCheck } from "lucide-react";
+import { ArrowLeft, Loader2, UserCheck } from "lucide-react";
 import { BrandMark } from "@/components/layout/brand-mark";
+import { GoogleIcon } from "@/components/modals/upgrade-modal";
 import { useBrandRail } from "@/context/brandrail-context";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { uiLanguage, setUiLanguage, t, loginAsGuest, loginWithEmail } =
+  const { uiLanguage, setUiLanguage, t, loginAsGuest, loginWithGoogle } =
     useBrandRail();
+  const [signingInGoogle, setSigningInGoogle] = useState(false);
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const handleGoogleLogin = async () => {
+    setSigningInGoogle(true);
+    try {
+      const ok = await loginWithGoogle();
+      if (ok) {
+        router.push("/overview");
+      }
+    } finally {
+      setSigningInGoogle(false);
+    }
+  };
 
   const handleGuestLogin = () => {
     loginAsGuest();
     router.push("/overview");
   };
 
-  const handleEmailSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim()) return;
-    loginWithEmail(email);
-    router.push("/overview");
-  };
-
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink">
-      {/* Minimal Top Bar */}
-      <header className="border-b border-hairline bg-white">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
+    <div className="relative flex min-h-screen flex-col overflow-hidden bg-white text-ink">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[400px] bg-[radial-gradient(ellipse_75%_55%_at_50%_-10%,rgba(13,148,136,0.12),rgba(14,165,233,0.05)_45%,rgba(255,255,255,0)_75%)]"
+      />
+
+      {/* Minimal White Top Bar */}
+      <header className="relative z-10 border-b border-hairline/80 bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
           <Link
             href="/"
             className="inline-flex items-center gap-2 text-xs font-medium text-muted transition hover:text-ink"
@@ -54,18 +63,6 @@ export default function LoginPage() {
           >
             <button
               type="button"
-              onClick={() => setUiLanguage("en")}
-              aria-pressed={uiLanguage === "en"}
-              className={`h-full rounded-md px-2 text-xs font-semibold transition ${
-                uiLanguage === "en"
-                  ? "bg-white text-ink shadow-sm"
-                  : "text-muted hover:text-ink"
-              }`}
-            >
-              EN
-            </button>
-            <button
-              type="button"
               onClick={() => setUiLanguage("id")}
               aria-pressed={uiLanguage === "id"}
               className={`h-full rounded-md px-2 text-xs font-semibold transition ${
@@ -76,45 +73,54 @@ export default function LoginPage() {
             >
               ID
             </button>
+            <button
+              type="button"
+              onClick={() => setUiLanguage("en")}
+              aria-pressed={uiLanguage === "en"}
+              className={`h-full rounded-md px-2 text-xs font-semibold transition ${
+                uiLanguage === "en"
+                  ? "bg-white text-ink shadow-sm"
+                  : "text-muted hover:text-ink"
+              }`}
+            >
+              EN
+            </button>
           </div>
         </div>
       </header>
 
-      {/* Centered Auth Container */}
-      <main className="flex flex-1 items-center justify-center px-4 py-12 sm:px-6">
+      {/* Simple, Scannable Login Stage */}
+      <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-14 sm:px-6">
         <div className="w-full max-w-md space-y-6">
           <div className="text-center">
-            <h1 className="text-2xl font-semibold tracking-tight text-ink">
+            <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
               {t.login.title}
             </h1>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted">
-              {t.login.subtitle}
-            </p>
+            <p className="mt-2 text-sm text-muted">{t.login.subtitle}</p>
           </div>
 
-          <div className="space-y-6 rounded-2xl border border-hairline bg-white p-6 shadow-[0_6px_24px_rgba(24,24,27,0.05)] sm:p-7">
-            {/* Primary Guest Access Card */}
-            <div className="rounded-xl border border-rail-border bg-rail-soft/60 p-4">
-              <span className="inline-block rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-rail-ink ring-1 ring-rail-border">
-                {t.login.guestBadge}
-              </span>
-              <h2 className="mt-2.5 text-[15px] font-semibold text-ink">
-                {t.login.guestTitle}
-              </h2>
-              <p className="mt-1 text-xs leading-relaxed text-muted">
-                {t.login.guestDesc}
-              </p>
+          <div className="space-y-5 rounded-2xl border border-hairline bg-white p-6 shadow-[0_18px_48px_rgba(15,23,42,0.06)] sm:p-7">
+            {/* Google Sign-In */}
+            <div className="space-y-2.5">
               <button
                 type="button"
-                onClick={handleGuestLogin}
-                className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-rail px-4 text-sm font-semibold text-white transition hover:bg-rail-hover"
+                disabled={signingInGoogle}
+                onClick={handleGoogleLogin}
+                className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-[#0F5A5E] to-[#0E7490] px-5 text-sm font-semibold text-white shadow-[0_8px_22px_rgba(15,90,94,0.22)] transition hover:brightness-110 disabled:opacity-60"
               >
-                <UserCheck className="h-4 w-4" aria-hidden="true" />
-                {t.login.guestBtn}
+                {signingInGoogle ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <GoogleIcon className="h-4 w-4 rounded-full bg-white p-0.5" />
+                )}
+                {t.login.googleBtn}
               </button>
+              <p className="text-center text-xs leading-relaxed text-muted">
+                {t.login.googleDesc}
+              </p>
             </div>
 
-            {/* Divider */}
+            {/* Clean Divider */}
             <div className="relative flex items-center justify-center">
               <div className="w-full border-t border-hairline" />
               <span className="absolute bg-white px-3 text-xs text-muted">
@@ -122,52 +128,20 @@ export default function LoginPage() {
               </span>
             </div>
 
-            {/* Email Sign-In Form */}
-            <form onSubmit={handleEmailSubmit} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="login-email"
-                  className="mb-1.5 block text-xs font-medium text-muted"
-                >
-                  {t.login.emailLabel}
-                </label>
-                <input
-                  id="login-email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t.login.emailPlaceholder}
-                  className="h-10 w-full rounded-lg border border-control bg-white px-3.5 text-sm text-ink placeholder:text-muted focus:border-rail"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="login-password"
-                  className="mb-1.5 block text-xs font-medium text-muted"
-                >
-                  {t.login.passwordLabel}
-                </label>
-                <input
-                  id="login-password"
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={t.login.passwordPlaceholder}
-                  className="h-10 w-full rounded-lg border border-control bg-white px-3.5 text-sm text-ink placeholder:text-muted focus:border-rail"
-                />
-              </div>
-
+            {/* Guest Trial */}
+            <div className="space-y-2.5">
               <button
-                type="submit"
-                className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-hairline bg-subtle px-4 text-sm font-semibold text-ink transition hover:bg-segment"
+                type="button"
+                onClick={handleGuestLogin}
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-control bg-white px-5 text-sm font-semibold text-ink transition hover:bg-subtle"
               >
-                {t.login.signInBtn}
-                <ArrowRight className="h-4 w-4 text-muted" aria-hidden="true" />
+                <UserCheck className="h-4 w-4 text-muted" aria-hidden="true" />
+                {t.login.guestBtn}
               </button>
-            </form>
+              <p className="text-center text-xs leading-relaxed text-muted">
+                {t.login.guestDesc}
+              </p>
+            </div>
           </div>
 
           <p className="text-center text-xs text-muted">{t.login.footerHint}</p>

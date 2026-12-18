@@ -1,8 +1,8 @@
 import { INITIAL_WORKSPACE_STATE } from "@/lib/seed-data";
-import { WorkspaceState } from "@/types/brandrail";
+import { FREE_TIER_LIMITS, WorkspaceState } from "@/types/brandrail";
 import { BrandRailRepository } from "./types";
 
-const STORAGE_KEY = "brandrail:workspace:v1";
+const STORAGE_KEY = "brandrail:workspace:v2";
 
 function cloneInitialState(): WorkspaceState {
   return JSON.parse(JSON.stringify(INITIAL_WORKSPACE_STATE)) as WorkspaceState;
@@ -26,7 +26,6 @@ export class LocalStorageRepository implements BrandRailRepository {
       const parsed = JSON.parse(raw) as Partial<WorkspaceState>;
       const fallback = cloneInitialState();
 
-      // Hydrate missing fields safely so schema updates never break local state
       const legacyArchetypeMap: Record<string, string> = {
         witty_neighbor: "sincerity",
         empathetic_guide: "sincerity",
@@ -44,14 +43,10 @@ export class LocalStorageRepository implements BrandRailRepository {
           brand.archetypeId && legacyArchetypeMap[brand.archetypeId]
             ? legacyArchetypeMap[brand.archetypeId]
             : brand.archetypeId;
-        const defaultPersona =
-          brand.id === fallback.brands[0].id
-            ? fallback.brands[0].userPersona
-            : undefined;
         return {
           ...brand,
           archetypeId: mappedArchetype as typeof brand.archetypeId,
-          userPersona: brand.userPersona ?? defaultPersona,
+          userPersona: brand.userPersona ?? fallback.brands[0].userPersona,
         };
       });
 
@@ -65,29 +60,29 @@ export class LocalStorageRepository implements BrandRailRepository {
         generationsUsed:
           typeof parsed.generationsUsed === "number"
             ? parsed.generationsUsed
-            : fallback.generationsUsed,
-        generationsLimit:
-          typeof parsed.generationsLimit === "number"
-            ? parsed.generationsLimit
-            : fallback.generationsLimit,
+            : 0,
+        guestGenerationsUsed:
+          typeof parsed.guestGenerationsUsed === "number"
+            ? parsed.guestGenerationsUsed
+            : 0,
+        generationsLimit: FREE_TIER_LIMITS.maxMonthlyGenerations,
         activeBrandId,
         brands,
         glossaryTerms: Array.isArray(parsed.glossaryTerms)
           ? parsed.glossaryTerms
-          : fallback.glossaryTerms,
+          : [],
         keyMessages: Array.isArray(parsed.keyMessages)
           ? parsed.keyMessages
-          : fallback.keyMessages,
+          : [],
         forbiddenWords: Array.isArray(parsed.forbiddenWords)
           ? parsed.forbiddenWords
-          : fallback.forbiddenWords,
+          : [],
         generatedHistory: Array.isArray(parsed.generatedHistory)
           ? parsed.generatedHistory
-          : fallback.generatedHistory,
+          : [],
       };
     } catch {
-      const seeded = cloneInitialState();
-      return seeded;
+      return cloneInitialState();
     }
   }
 

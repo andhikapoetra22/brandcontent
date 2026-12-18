@@ -8,6 +8,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
+import { createClient } from "@supabase/supabase-js";
 import { DICTIONARIES, UiDictionary, UiLanguage } from "@/lib/i18n";
 import { getBrandRailRepository } from "@/lib/repository";
 import { PersistenceMode } from "@/lib/repository/types";
@@ -17,6 +18,7 @@ import {
   CopyLanguage,
   FREE_TIER_LIMITS,
   ForbiddenWord,
+  GUEST_TIER_LIMITS,
   GeneratedContent,
   GlossaryTerm,
   KeyMessage,
@@ -26,18 +28,22 @@ import {
 
 const API_KEY_STORAGE_KEY = "brandrail:gemini_api_key";
 const UI_LANG_STORAGE_KEY = "brandrail:ui_language";
-const AUTH_SESSION_STORAGE_KEY = "brandrail:auth_session";
+const AUTH_SESSION_STORAGE_KEY = "brandrail:auth_session:v2";
 
 export interface AuthSession {
-  mode: "guest" | "user";
+  mode: "guest" | "google";
   name: string;
   email?: string;
 }
 
 export type UpgradeReason =
   | "brand_limit"
+  | "pillar_limit"
+  | "terminology_limit"
+  | "key_message_limit"
+  | "forbidden_limit"
   | "generation_quota"
-  | "rule_limit"
+  | "guest_limit"
   | "general";
 
 interface BrandRailContextValue {
@@ -45,23 +51,33 @@ interface BrandRailContextValue {
   isHydrated: boolean;
   persistenceMode: PersistenceMode;
   activeBrand: BrandProfile;
+  displayBrandName: string;
   brandGlossaryTerms: GlossaryTerm[];
   brandKeyMessages: KeyMessage[];
   brandForbiddenWords: ForbiddenWord[];
   brandHistory: GeneratedContent[];
   totalRulesCount: number;
+  isGuest: boolean;
+  isGoogleUser: boolean;
+  isPro: boolean;
+  effectiveGenerationsLimit: number;
+  effectiveGenerationsUsed: number;
   remainingGenerations: number;
   canCreateBrand: boolean;
-  canAddRule: boolean;
+  canAddVoicePillar: boolean;
+  canAddTerminology: boolean;
+  canAddKeyMessage: boolean;
+  canAddForbiddenWord: boolean;
   canGenerateContent: boolean;
-  // UI Language (EN / ID)
+  // UI Language (ID / EN)
   uiLanguage: UiLanguage;
   setUiLanguage: (lang: UiLanguage) => void;
   t: UiDictionary;
-  // Auth session (Guest / Email)
+  // Auth session (Guest / Google)
   authSession: AuthSession | null;
   loginAsGuest: () => void;
-  loginWithEmail: (email: string, name?: string) => void;
+  loginWithGoogle: () => Promise<boolean>;
+  updateAccountName: (name: string) => void;
   logout: () => void;
   // API Key status
   geminiApiKey: string;
@@ -147,7 +163,7 @@ export function BrandRailProvider({
 
   const [geminiApiKey, setGeminiApiKeyState] = useState("");
   const [hasServerEnvKey, setHasServerEnvKey] = useState(false);
-  const [uiLanguage, setUiLanguageState] = useState<UiLanguage>("en");
+  const [uiLanguage, setUiLanguageState] = useState<UiLanguage>("id");
   const [authSession, setAuthSession] = useState<AuthSession | null>(null);
 
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
@@ -158,31 +174,69 @@ export function BrandRailProvider({
   useEffect(() => {
     let active = true;
 
-    repository.loadState().then((loaded) => {
+    const init = async () => {
+      const loaded = await repository.loadState();
       if (!active) return;
       setState(loaded);
-      setIsHydrated(true);
-    });
 
-    if (typeof window !== "undefined") {
-      const savedKey = window.localStorage.getItem(API_KEY_STORAGE_KEY) ?? "";
-      setGeminiApiKeyState(savedKey);
-      const savedLang = window.localStorage.getItem(UI_LANG_STORAGE_KEY);
-      if (savedLang === "id" || savedLang === "en") {
-        setUiLanguageState(savedLang);
-      }
-      const savedAuth = window.localStorage.getItem(AUTH_SESSION_STORAGE_KEY);
-      if (savedAuth) {
-        try {
-          const parsed = JSON.parse(savedAuth) as AuthSession;
-          if (parsed && (parsed.mode === "guest" || parsed.mode === "user")) {
-            setAuthSession(parsed);
+      if (typeof window !== "undefined") {
+        const savedKey =
+          window.localStorage.getItem(API_KEY_STORAGE_KEY) ?? "";
+        setGeminiApiKeyState(savedKey);
+
+        const savedLang = window.localStorage.getItem(UI_LANG_STORAGE_KEY);
+        if (savedLang === "id" || savedLang === "en") {
+          setUiLanguageState(savedLang);
+        }
+
+        const savedAuth = window.localStorage.getItem(AUTH_SESSION_STORAGE_KEY);
+        if (savedAuth) {
+          try {
+            const parsed = JSON.parse(savedAuth) as AuthSession;
+            if (
+              parsed &&
+              (parsed.mode === "guest" || parsed.mode === "google")
+            ) {
+              setAuthSession(parsed);
+            }
+          } catch {
+            // Ignore malformed session
           }
-        } catch {
-          // Ignore malformed session
+        }
+
+        // Hydrate Supabase Google OAuth session if configured
+        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+        if (supabaseUrl && supabaseAnonKey) {
+          try {
+            const client = createClient(supabaseUrl, supabaseAnonKey);
+            const { data } = await client.auth.getSession();
+            const user = data.session?.user;
+            if (active && user) {
+              const googleSession: AuthSession = {
+                mode: "google",
+                name:
+                  (user.user_metadata?.full_name as string | undefined) ||
+                  user.email?.split("@")[0] ||
+                  "Google User",
+                email: user.email,
+              };
+              setAuthSession(googleSession);
+              window.localStorage.setItem(
+                AUTH_SESSION_STORAGE_KEY,
+                JSON.stringify(googleSession)
+              );
+            }
+          } catch {
+            // Fallback to local session
+          }
         }
       }
-    }
+
+      if (active) setIsHydrated(true);
+    };
+
+    void init();
 
     fetch("/api/gemini/status")
       .then((res) => res.json())
@@ -232,28 +286,70 @@ export function BrandRailProvider({
     }
   }, []);
 
-  const loginWithEmail = useCallback((email: string, name?: string) => {
-    const cleanEmail = email.trim();
-    const displayName =
-      name?.trim() || cleanEmail.split("@")[0] || "Workspace User";
+  const loginWithGoogle = useCallback(async (): Promise<boolean> => {
+    if (typeof window !== "undefined") {
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      if (supabaseUrl && supabaseAnonKey) {
+        try {
+          const client = createClient(supabaseUrl, supabaseAnonKey);
+          const { error } = await client.auth.signInWithOAuth({
+            provider: "google",
+            options: {
+              redirectTo: `${window.location.origin}/overview`,
+            },
+          });
+          if (!error) {
+            return true;
+          }
+        } catch {
+          // Fallback to local Google Freemium session
+        }
+      }
+    }
+
     const session: AuthSession = {
-      mode: "user",
-      name: displayName,
-      email: cleanEmail,
+      mode: "google",
+      name: "Google Account",
+      email: "user@gmail.com",
     };
     setAuthSession(session);
+    setUpgradeModalOpen(false);
     if (typeof window !== "undefined") {
       window.localStorage.setItem(
         AUTH_SESSION_STORAGE_KEY,
         JSON.stringify(session)
       );
     }
+    return true;
+  }, []);
+
+  const updateAccountName = useCallback((name: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    setAuthSession((prev) => {
+      if (!prev) return prev;
+      const next: AuthSession = { ...prev, name: trimmed };
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(
+          AUTH_SESSION_STORAGE_KEY,
+          JSON.stringify(next)
+        );
+      }
+      return next;
+    });
   }, []);
 
   const logout = useCallback(() => {
     setAuthSession(null);
     if (typeof window !== "undefined") {
       window.localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      if (supabaseUrl && supabaseAnonKey) {
+        const client = createClient(supabaseUrl, supabaseAnonKey);
+        void client.auth.signOut();
+      }
     }
   }, []);
 
@@ -274,6 +370,8 @@ export function BrandRailProvider({
       state.brands.find((b) => b.id === state.activeBrandId) ?? state.brands[0]
     );
   }, [state.brands, state.activeBrandId]);
+
+  const displayBrandName = activeBrand.name.trim() || t.nav.untitledBrand;
 
   const brandGlossaryTerms = useMemo(
     () => state.glossaryTerms.filter((g) => g.brandId === activeBrand.id),
@@ -300,18 +398,43 @@ export function BrandRailProvider({
     brandKeyMessages.length +
     brandForbiddenWords.length;
 
+  const isGuest = authSession?.mode === "guest";
+  const isGoogleUser = authSession?.mode === "google";
+  const isPro = !isGuest && state.plan === "pro";
+
+  const effectiveGenerationsLimit = isGuest
+    ? GUEST_TIER_LIMITS.maxGenerations
+    : FREE_TIER_LIMITS.maxMonthlyGenerations;
+
+  const effectiveGenerationsUsed = isGuest
+    ? state.guestGenerationsUsed ?? 0
+    : state.generationsUsed;
+
   const remainingGenerations = Math.max(
     0,
-    state.generationsLimit - state.generationsUsed
+    effectiveGenerationsLimit - effectiveGenerationsUsed
   );
 
   const canCreateBrand =
-    state.plan === "pro" || state.brands.length < FREE_TIER_LIMITS.maxBrands;
+    isPro || (!isGuest && state.brands.length < FREE_TIER_LIMITS.maxBrands);
 
-  const canAddRule =
-    state.plan === "pro" || totalRulesCount < FREE_TIER_LIMITS.maxRulesTotal;
+  const canAddVoicePillar =
+    isPro || activeBrand.voicePillars.length < FREE_TIER_LIMITS.maxVoicePillars;
 
-  const canGenerateContent = state.plan === "pro" || remainingGenerations > 0;
+  const canAddTerminology =
+    isPro ||
+    (!isGuest && brandGlossaryTerms.length < FREE_TIER_LIMITS.maxTerminology);
+
+  const canAddKeyMessage =
+    isPro ||
+    (!isGuest && brandKeyMessages.length < FREE_TIER_LIMITS.maxKeyMessages);
+
+  const canAddForbiddenWord =
+    isPro ||
+    (!isGuest &&
+      brandForbiddenWords.length < FREE_TIER_LIMITS.maxForbiddenWords);
+
+  const canGenerateContent = isPro || remainingGenerations > 0;
 
   const openUpgradeModal = useCallback((reason: UpgradeReason = "general") => {
     setUpgradeReason(reason);
@@ -321,12 +444,16 @@ export function BrandRailProvider({
   const closeUpgradeModal = useCallback(() => setUpgradeModalOpen(false), []);
 
   const openNewBrandModal = useCallback(() => {
+    if (isGuest) {
+      openUpgradeModal("guest_limit");
+      return;
+    }
     if (!canCreateBrand) {
       openUpgradeModal("brand_limit");
       return;
     }
     setNewBrandModalOpen(true);
-  }, [canCreateBrand, openUpgradeModal]);
+  }, [isGuest, canCreateBrand, openUpgradeModal]);
 
   const closeNewBrandModal = useCallback(() => setNewBrandModalOpen(false), []);
   const openApiKeyModal = useCallback(() => setApiKeyModalOpen(true), []);
@@ -349,6 +476,10 @@ export function BrandRailProvider({
       targetAudience: string;
       primaryLanguage: OutputLanguage;
     }) => {
+      if (isGuest) {
+        openUpgradeModal("guest_limit");
+        return false;
+      }
       if (!canCreateBrand) {
         openUpgradeModal("brand_limit");
         return false;
@@ -361,12 +492,12 @@ export function BrandRailProvider({
         description: input.description.trim(),
         targetAudience: input.targetAudience.trim(),
         primaryLanguage: input.primaryLanguage,
-        archetypeId: "competence",
+        archetypeId: null,
         voiceDimensions: {
           formality: 3,
           humor: 2,
           enthusiasm: 3,
-          directness: 3,
+          directness: 2,
         },
         voicePillars: [],
         createdAt: now,
@@ -381,7 +512,7 @@ export function BrandRailProvider({
       setNewBrandModalOpen(false);
       return true;
     },
-    [canCreateBrand, commitState, openUpgradeModal]
+    [isGuest, canCreateBrand, commitState, openUpgradeModal]
   );
 
   const updateActiveBrand = useCallback(
@@ -406,8 +537,12 @@ export function BrandRailProvider({
       contextNote: string;
       language?: CopyLanguage;
     }) => {
-      if (!canAddRule) {
-        openUpgradeModal("rule_limit");
+      if (isGuest) {
+        openUpgradeModal("guest_limit");
+        return false;
+      }
+      if (!canAddTerminology) {
+        openUpgradeModal("terminology_limit");
         return false;
       }
       const item: GlossaryTerm = {
@@ -425,7 +560,7 @@ export function BrandRailProvider({
       }));
       return true;
     },
-    [activeBrand.id, canAddRule, commitState, openUpgradeModal]
+    [activeBrand.id, isGuest, canAddTerminology, commitState, openUpgradeModal]
   );
 
   const updateGlossaryTerm = useCallback(
@@ -455,8 +590,12 @@ export function BrandRailProvider({
 
   const addKeyMessage = useCallback(
     (input: { title: string; detail: string; language?: CopyLanguage }) => {
-      if (!canAddRule) {
-        openUpgradeModal("rule_limit");
+      if (isGuest) {
+        openUpgradeModal("guest_limit");
+        return false;
+      }
+      if (!canAddKeyMessage) {
+        openUpgradeModal("key_message_limit");
         return false;
       }
       const item: KeyMessage = {
@@ -473,7 +612,7 @@ export function BrandRailProvider({
       }));
       return true;
     },
-    [activeBrand.id, canAddRule, commitState, openUpgradeModal]
+    [activeBrand.id, isGuest, canAddKeyMessage, commitState, openUpgradeModal]
   );
 
   const updateKeyMessage = useCallback(
@@ -503,8 +642,12 @@ export function BrandRailProvider({
 
   const addForbiddenWord = useCallback(
     (input: { term: string; reason: string; language?: CopyLanguage }) => {
-      if (!canAddRule) {
-        openUpgradeModal("rule_limit");
+      if (isGuest) {
+        openUpgradeModal("guest_limit");
+        return false;
+      }
+      if (!canAddForbiddenWord) {
+        openUpgradeModal("forbidden_limit");
         return false;
       }
       const item: ForbiddenWord = {
@@ -521,7 +664,7 @@ export function BrandRailProvider({
       }));
       return true;
     },
-    [activeBrand.id, canAddRule, commitState, openUpgradeModal]
+    [activeBrand.id, isGuest, canAddForbiddenWord, commitState, openUpgradeModal]
   );
 
   const deleteForbiddenWord = useCallback(
@@ -536,16 +679,33 @@ export function BrandRailProvider({
 
   const recordGeneration = useCallback(
     (item: GeneratedContent) => {
-      commitState((prev) => ({
-        ...prev,
-        generationsUsed:
-          prev.plan === "free"
-            ? Math.min(prev.generationsLimit, prev.generationsUsed + 1)
-            : prev.generationsUsed,
-        generatedHistory: [item, ...prev.generatedHistory].slice(0, 100),
-      }));
+      commitState((prev) => {
+        if (isGuest) {
+          const nextGuestUsed = Math.min(
+            GUEST_TIER_LIMITS.maxGenerations,
+            (prev.guestGenerationsUsed ?? 0) + 1
+          );
+          return {
+            ...prev,
+            guestGenerationsUsed: nextGuestUsed,
+            generatedHistory: [item, ...prev.generatedHistory].slice(0, 100),
+          };
+        }
+
+        return {
+          ...prev,
+          generationsUsed:
+            prev.plan === "free"
+              ? Math.min(
+                  FREE_TIER_LIMITS.maxMonthlyGenerations,
+                  prev.generationsUsed + 1
+                )
+              : prev.generationsUsed,
+          generatedHistory: [item, ...prev.generatedHistory].slice(0, 100),
+        };
+      });
     },
-    [commitState]
+    [commitState, isGuest]
   );
 
   const saveGeneratedContent = useCallback(
@@ -604,12 +764,15 @@ export function BrandRailProvider({
   }, [commitState]);
 
   const upgradeToPro = useCallback(() => {
+    if (isGuest) {
+      void loginWithGoogle();
+    }
     commitState((prev) => ({
       ...prev,
       plan: "pro",
     }));
     setUpgradeModalOpen(false);
-  }, [commitState]);
+  }, [commitState, isGuest, loginWithGoogle]);
 
   const resetDemoWorkspace = useCallback(async () => {
     const fresh = await repository.resetDemoData();
@@ -621,21 +784,31 @@ export function BrandRailProvider({
     isHydrated,
     persistenceMode: repository.mode,
     activeBrand,
+    displayBrandName,
     brandGlossaryTerms,
     brandKeyMessages,
     brandForbiddenWords,
     brandHistory,
     totalRulesCount,
+    isGuest,
+    isGoogleUser,
+    isPro,
+    effectiveGenerationsLimit,
+    effectiveGenerationsUsed,
     remainingGenerations,
     canCreateBrand,
-    canAddRule,
+    canAddVoicePillar,
+    canAddTerminology,
+    canAddKeyMessage,
+    canAddForbiddenWord,
     canGenerateContent,
     uiLanguage,
     setUiLanguage,
     t,
     authSession,
     loginAsGuest,
-    loginWithEmail,
+    loginWithGoogle,
+    updateAccountName,
     logout,
     geminiApiKey,
     hasServerEnvKey,

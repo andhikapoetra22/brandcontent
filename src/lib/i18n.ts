@@ -16,8 +16,11 @@ export interface UiDictionary {
     calendarHint: string;
     brands: string;
     newBrand: string;
+    untitledBrand: string;
     proUnlimited: string;
     freeLeft: (left: number, limit: number) => string;
+    guestLeft: (left: number, limit: number) => string;
+    signInGoogle: string;
     upgrade: string;
     resetDemo: string;
     resetConfirm: string;
@@ -28,6 +31,16 @@ export interface UiDictionary {
     searchPlaceholder: (brand: string) => string;
     noSearchMatch: (q: string) => string;
     free: string;
+    guest: string;
+  };
+  guestGate: {
+    badge: string;
+    title: (moduleName: string) => string;
+    subtitle: string;
+    unlockListTitle: string;
+    googleCta: string;
+    backToDna: string;
+    goToStudio: string;
   };
   overview: {
     draftContent: string;
@@ -96,6 +109,15 @@ export interface UiDictionary {
     copyOutputLanguage: string;
     businessDesc: string;
     targetAudience: string;
+    brandNamePlaceholder: string;
+    businessDescPlaceholder: string;
+    targetAudiencePlaceholder: string;
+    nextVoicePreview: string;
+    nextStudio: string;
+    emptyPillarsTitle: string;
+    emptyPillarsDesc: string;
+    fillProfileFirst: string;
+    pillarLimitBadge: (count: number, max: number) => string;
   };
   glossary: {
     title: string;
@@ -107,7 +129,12 @@ export interface UiDictionary {
     tabMessages: string;
     tabForbidden: string;
     filterPlaceholder: string;
+    terminologyHelp: string;
     keyMessagesHelp: string;
+    forbiddenHelp: string;
+    emptyTerms: string;
+    emptyMessages: string;
+    emptyForbidden: string;
     nextChecker: string;
   };
   checker: {
@@ -188,6 +215,14 @@ export interface UiDictionary {
     title: string;
     subtitle: (brand: string) => string;
     newDraft: string;
+    addContentBtn: string;
+    addModalTitle: string;
+    titleLabel: string;
+    titlePlaceholder: string;
+    formatLabel: string;
+    bodyLabel: string;
+    bodyPlaceholder: string;
+    saveContentBtn: string;
     today: string;
     viewCalendar: string;
     viewList: string;
@@ -236,17 +271,35 @@ export interface UiDictionary {
     backHome: string;
     title: string;
     subtitle: string;
+    googleBadge: string;
+    googleTitle: string;
+    googleDesc: string;
+    googleBtn: string;
+    googlePerks: string[];
+    divider: string;
     guestBadge: string;
     guestTitle: string;
     guestDesc: string;
     guestBtn: string;
-    divider: string;
-    emailLabel: string;
-    emailPlaceholder: string;
-    passwordLabel: string;
-    passwordPlaceholder: string;
-    signInBtn: string;
+    guestPerks: string[];
     footerHint: string;
+  };
+  profile: {
+    title: string;
+    subtitle: string;
+    menuLabel: string;
+    signOut: string;
+    accountSection: string;
+    displayNameLabel: string;
+    emailLabel: string;
+    accountTypeLabel: string;
+    savedNameNotice: string;
+    planSection: string;
+    planUsageLabel: string;
+    brandsUsedLabel: string;
+    preferencesSection: string;
+    languageLabel: string;
+    switchToGoogle: string;
   };
   persona: {
     sectionTitle: string;
@@ -365,8 +418,11 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       calendarHint: "Scheduled copy",
       brands: "Brands",
       newBrand: "New brand",
+      untitledBrand: "Untitled brand",
       proUnlimited: "Pro Unlimited",
       freeLeft: (left, limit) => `${left} / ${limit} free left`,
+      guestLeft: (left, limit) => `${left} / ${limit} guest tries left`,
+      signInGoogle: "Sign in with Google",
       upgrade: "Upgrade",
       resetDemo: "Reset demo data",
       resetConfirm: "Reset demo?",
@@ -377,6 +433,17 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       searchPlaceholder: (brand) => `Search ${brand} rules...`,
       noSearchMatch: (q) => `No matching rules for "${q}".`,
       free: "Free",
+      guest: "Guest mode",
+    },
+    guestGate: {
+      badge: "Guest mode",
+      title: (moduleName) => `Sign in with Google to open ${moduleName}`,
+      subtitle:
+        "Guest mode lets you try Brand DNA and Content studio (up to 2 generations). Sign in with Google for free to unlock the full workspace.",
+      unlockListTitle: "Included free with Google sign-in",
+      googleCta: "Continue with Google",
+      backToDna: "Go to Brand DNA",
+      goToStudio: "Open Content studio",
     },
     overview: {
       draftContent: "Draft content",
@@ -457,6 +524,19 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       copyOutputLanguage: "Copy output language",
       businessDesc: "Business & product description",
       targetAudience: "Target audience",
+      brandNamePlaceholder: "e.g. Studio Karsa, Brew & Co",
+      businessDescPlaceholder:
+        "Describe what your brand offers, who it serves, and what makes it distinct...",
+      targetAudiencePlaceholder:
+        "e.g. Young professionals aged 24-35 looking for daily essentials",
+      nextVoicePreview: "Next: Voice & live preview",
+      nextStudio: "Next: Content studio",
+      emptyPillarsTitle: "No voice pillar yet",
+      emptyPillarsDesc:
+        "Add a voice pillar manually or generate one tailored to your Brand DNA.",
+      fillProfileFirst:
+        "Add your brand name and business description in Brand profile first so AI can tailor your voice pillar.",
+      pillarLimitBadge: (count, max) => `${count} / ${max} free`,
     },
     glossary: {
       title: "Glossary & rules",
@@ -469,8 +549,18 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       tabMessages: "Key messages",
       tabForbidden: "Forbidden list",
       filterPlaceholder: "Filter rules...",
+      terminologyHelp:
+        "Pair the exact terms your brand prefers with words to avoid (for example, use \"Client\" instead of \"User\"). BrandRail flags avoided terms automatically and replaces them in one click.",
       keyMessagesHelp:
         "Store your approved selling points and product proofs here. When drafting in Content Studio, select which key messages to weave naturally into your copy.",
+      forbiddenHelp:
+        "List banned words, exaggerated claims (such as \"100% guaranteed\" or \"cheapest\"), or competitor names that must never appear in your copy. BrandRail blocks them during generation and highlights violations right away.",
+      emptyTerms:
+        "No terminology pairs yet. Click \"Add term\" to set your first preferred vs. avoided term.",
+      emptyMessages:
+        "No key messages saved yet. Click \"Add message\" to store a core selling point.",
+      emptyForbidden:
+        "No forbidden words yet. Click \"Add list\" to block claims, buzzwords, or competitor names.",
       nextChecker: "Next: Brand alignment checker",
     },
     checker: {
@@ -560,6 +650,14 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       subtitle: (brand) =>
         `View, schedule, and manage saved content created for ${brand}.`,
       newDraft: "New draft",
+      addContentBtn: "Add content",
+      addModalTitle: "Add content to calendar",
+      titleLabel: "Title",
+      titlePlaceholder: "e.g. Weekend promo post",
+      formatLabel: "Format",
+      bodyLabel: "Copy / content",
+      bodyPlaceholder: "Write or paste your copy here...",
+      saveContentBtn: "Save to calendar",
       today: "Today",
       viewCalendar: "Calendar",
       viewList: "List",
@@ -610,18 +708,44 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
     login: {
       backHome: "Back to home",
       title: "Sign in to BrandRail",
-      subtitle: "Jump straight in as a guest to explore the full workspace, or sign in with your email.",
-      guestBadge: "Recommended to try first",
-      guestTitle: "Continue as guest",
-      guestDesc: "Explore Brand DNA, Glossary, Copy checker, Content studio, and Copy calendar instantly with pre-loaded workspace data.",
-      guestBtn: "Enter workspace as guest",
-      divider: "or sign in with email",
-      emailLabel: "Work email",
-      emailPlaceholder: "you@agency.com",
-      passwordLabel: "Password",
-      passwordPlaceholder: "Enter your password",
-      signInBtn: "Sign in",
-      footerHint: "You can switch from Guest to a full account anytime.",
+      subtitle: "Choose how you want to enter your workspace.",
+      googleBadge: "Free",
+      googleTitle: "Continue with Google",
+      googleDesc: "Full access: 1 brand, 5 studio drafts/mo, free Copy checker & calendar.",
+      googleBtn: "Continue with Google",
+      googlePerks: [
+        "1 brand profile & 1 voice pillar",
+        "3 terminology, 1 key message, 3 forbidden words",
+        "Free Copy checker & Copy calendar",
+        "5 Content studio generations / month",
+      ],
+      divider: "or",
+      guestBadge: "Limited preview",
+      guestTitle: "Try as guest",
+      guestDesc: "Overview, Brand DNA & Content studio only (max 2 generations).",
+      guestBtn: "Try as guest",
+      guestPerks: [
+        "Overview, Brand DNA & Content studio (max 2 drafts)",
+        "Glossary, Copy checker & Calendar require Google sign-in",
+      ],
+      footerHint: "You can sign in with Google anytime to unlock all modules.",
+    },
+    profile: {
+      title: "Profile",
+      subtitle: "Manage your account, plan quota, and workspace preferences.",
+      menuLabel: "Profile",
+      signOut: "Sign out",
+      accountSection: "Account",
+      displayNameLabel: "Display name",
+      emailLabel: "Email",
+      accountTypeLabel: "Session type",
+      savedNameNotice: "Saved",
+      planSection: "Plan & usage",
+      planUsageLabel: "Content studio generations",
+      brandsUsedLabel: "Brand profiles",
+      preferencesSection: "Preferences",
+      languageLabel: "Interface language",
+      switchToGoogle: "Continue with Google (Free)",
     },
     persona: {
       sectionTitle: "Target user persona",
@@ -743,8 +867,11 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       calendarHint: "Jadwal tayang",
       brands: "Brand",
       newBrand: "Brand baru",
+      untitledBrand: "Brand baru",
       proUnlimited: "Pro Tanpa Batas",
       freeLeft: (left, limit) => `${left} / ${limit} kuota gratis`,
+      guestLeft: (left, limit) => `${left} / ${limit} coba tamu`,
+      signInGoogle: "Masuk dengan Google",
       upgrade: "Upgrade",
       resetDemo: "Reset data demo",
       resetConfirm: "Reset data demo?",
@@ -755,6 +882,17 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       searchPlaceholder: (brand) => `Cari aturan ${brand}...`,
       noSearchMatch: (q) => `Tidak ada aturan yang cocok untuk "${q}".`,
       free: "Gratis",
+      guest: "Mode tamu",
+    },
+    guestGate: {
+      badge: "Mode tamu",
+      title: (moduleName) => `Masuk dengan Google untuk membuka ${moduleName}`,
+      subtitle:
+        "Mode tamu memberi akses mencoba Brand DNA dan Studio konten (maksimal 2 kali buat konten). Masuk dengan Google gratis untuk membuka semua fitur.",
+      unlockListTitle: "Gratis dengan akun Google",
+      googleCta: "Lanjut dengan Google",
+      backToDna: "Ke Brand DNA",
+      goToStudio: "Buka Studio konten",
     },
     overview: {
       draftContent: "Buat konten",
@@ -836,6 +974,19 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       copyOutputLanguage: "Bahasa output copy",
       businessDesc: "Deskripsi bisnis & produk",
       targetAudience: "Target audiens",
+      brandNamePlaceholder: "Misal: Karsa Studio, Kopi Senja",
+      businessDescPlaceholder:
+        "Jelaskan produk atau layanan utama brand Anda, keunggulan, dan siapa yang dibantu...",
+      targetAudiencePlaceholder:
+        "Misal: Profesional muda usia 24-35 tahun yang mencari produk harian berkualitas",
+      nextVoicePreview: "Lanjut: Suara & preview",
+      nextStudio: "Lanjut: Studio konten",
+      emptyPillarsTitle: "Belum ada pilar suara",
+      emptyPillarsDesc:
+        "Tambahkan pilar suara secara manual atau buat otomatis sesuai Brand DNA Anda.",
+      fillProfileFirst:
+        "Isi nama brand dan deskripsi bisnis di tab Profil brand terlebih dahulu agar AI bisa membuat pilar suara yang sesuai.",
+      pillarLimitBadge: (count, max) => `${count} / ${max} gratis`,
     },
     glossary: {
       title: "Glosarium & aturan",
@@ -848,8 +999,18 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       tabMessages: "Pesan kunci",
       tabForbidden: "Daftar blokir",
       filterPlaceholder: "Cari aturan...",
+      terminologyHelp:
+        "Pasangkan istilah resmi yang dipilih brand Anda dengan kata yang harus dihindari (misal gunakan \"Klien\" alih-alih \"User\"). BrandRail otomatis menandai kata yang dihindari dan menggantinya dalam satu klik.",
       keyMessagesHelp:
         "Simpan keunggulan utama produk Anda di sini. Saat menulis di Studio Konten, pilih pesan kunci mana yang ingin disisipkan secara alami ke dalam copy.",
+      forbiddenHelp:
+        "Catat kata terlarang, klaim berlebihan (seperti \"dijamin 100%\" atau \"termurah\"), atau nama kompetitor yang tidak boleh muncul di copy Anda. BrandRail memblokirnya saat membuat konten dan langsung menyorot pelanggarannya.",
+      emptyTerms:
+        "Belum ada pasangan istilah. Klik \"Tambah istilah\" untuk membuat aturan istilah pertama Anda.",
+      emptyMessages:
+        "Belum ada pesan kunci tersimpan. Klik \"Tambah pesan\" untuk menyimpan keunggulan produk.",
+      emptyForbidden:
+        "Belum ada kata terlarang. Klik \"Tambah daftar\" untuk memblokir klaim berlebihan atau nama kompetitor.",
       nextChecker: "Lanjut: Cek kesesuaian brand",
     },
     checker: {
@@ -941,6 +1102,14 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
       subtitle: (brand) =>
         `Lihat, jadwalkan, dan kelola semua konten tersimpan untuk ${brand}.`,
       newDraft: "Buat draf baru",
+      addContentBtn: "Tambah konten",
+      addModalTitle: "Tambah konten ke kalender",
+      titleLabel: "Judul",
+      titlePlaceholder: "Misal: Promo akhir pekan",
+      formatLabel: "Format",
+      bodyLabel: "Copy / isi konten",
+      bodyPlaceholder: "Tulis atau tempel naskah konten Anda di sini...",
+      saveContentBtn: "Simpan ke kalender",
       today: "Hari ini",
       viewCalendar: "Kalender",
       viewList: "Daftar",
@@ -991,18 +1160,45 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
     login: {
       backHome: "Kembali ke beranda",
       title: "Masuk ke BrandRail",
-      subtitle: "Langsung coba semua fitur sebagai tamu, atau masuk menggunakan email Anda.",
-      guestBadge: "Disarankan untuk mencoba",
-      guestTitle: "Lanjut sebagai tamu",
-      guestDesc: "Coba Brand DNA, Glosarium, Cek kesesuaian, Studio konten, dan Kalender copy secara instan tanpa perlu daftar akun.",
-      guestBtn: "Masuk sebagai tamu",
-      divider: "atau masuk dengan email",
-      emailLabel: "Email kerja",
-      emailPlaceholder: "nama@agensi.com",
-      passwordLabel: "Kata sandi",
-      passwordPlaceholder: "Masukkan kata sandi",
-      signInBtn: "Masuk",
-      footerHint: "Anda dapat beralih dari mode Tamu ke akun penuh kapan saja.",
+      subtitle: "Pilih cara masuk ke workspace Anda.",
+      googleBadge: "Gratis",
+      googleTitle: "Lanjut dengan Google",
+      googleDesc: "Akses penuh: 1 brand, 5 konten studio/bln, Cek kesesuaian & kalender gratis.",
+      googleBtn: "Lanjut dengan Google",
+      googlePerks: [
+        "1 profil brand & 1 pilar suara",
+        "3 terminologi, 1 pesan kunci, 3 kata terlarang",
+        "Cek kesesuaian & Kalender copy gratis",
+        "5 generasi Studio konten / bulan",
+      ],
+      divider: "atau",
+      guestBadge: "Pratinjau terbatas",
+      guestTitle: "Coba sebagai tamu",
+      guestDesc: "Hanya Ringkasan, Brand DNA & Studio konten (maks. 2 konten).",
+      guestBtn: "Coba sebagai tamu",
+      guestPerks: [
+        "Ringkasan, Brand DNA & Studio konten (maks. 2 konten)",
+        "Glosarium, Cek kesesuaian & Kalender butuh masuk Google",
+      ],
+      footerHint:
+        "Anda dapat masuk dengan Google kapan saja untuk membuka semua fitur.",
+    },
+    profile: {
+      title: "Profil",
+      subtitle: "Kelola akun, kuota paket, dan preferensi workspace Anda.",
+      menuLabel: "Profil",
+      signOut: "Keluar",
+      accountSection: "Akun",
+      displayNameLabel: "Nama tampilan",
+      emailLabel: "Email",
+      accountTypeLabel: "Jenis sesi",
+      savedNameNotice: "Tersimpan",
+      planSection: "Paket & pemakaian",
+      planUsageLabel: "Generasi Studio konten",
+      brandsUsedLabel: "Profil brand",
+      preferencesSection: "Preferensi",
+      languageLabel: "Bahasa antarmuka",
+      switchToGoogle: "Lanjut dengan Google (Gratis)",
     },
     persona: {
       sectionTitle: "Persona audiens target",
@@ -1041,7 +1237,7 @@ export const DICTIONARIES: Record<UiLanguage, UiDictionary> = {
         addMessageTitle: "Tambah pesan kunci",
         addForbiddenTitle: "Tambah ke daftar blokir",
         preferredLabel: "Istilah pilihan",
-        preferredPlaceholder: "Misal: Rekan Mitra",
+        preferredPlaceholder: "Misal: Klien",
         avoidedLabel: "Istilah yang dihindari",
         avoidedPlaceholder: "Misal: User",
         contextLabel: "Catatan konteks",

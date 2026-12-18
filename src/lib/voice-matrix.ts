@@ -163,7 +163,8 @@ export function generateInstantVoicePreview(
   dimensions: VoiceDimensions,
   language: OutputLanguage
 ): PreviewCopyCard[] {
-  const safeBrand = brandName.trim() || "BrandAnda";
+  const safeBrand =
+    brandName.trim() || (language === "en" ? "Your Brand" : "Brand Anda");
   const f = band(dimensions.formality);
   const h = band(dimensions.humor);
   const e = band(dimensions.enthusiasm);
@@ -171,84 +172,84 @@ export function generateInstantVoicePreview(
 
   if (language === "en") {
     const promoOpener = {
-      low: `Introducing ${safeBrand}'s Q4 workflow update.`,
-      mid: `Meet the faster way to run daily operations with ${safeBrand}.`,
-      high: `Still wrestling with messy spreadsheets? ${safeBrand} just fixed that.`,
+      low: `Introducing the latest release from ${safeBrand}.`,
+      mid: `Meet a smoother way to get everyday results with ${safeBrand}.`,
+      high: `Still doing things the hard way? ${safeBrand} just made it simpler.`,
     }[f];
 
     const promoWit = {
-      low: "Built to reduce manual reconciliation errors across every shift.",
-      mid: "No drama, no mystery tabs: just clean numbers before you lock up.",
-      high: "Your late-night calculator deserves an early retirement.",
+      low: "Designed to deliver consistent quality with clear, dependable steps.",
+      mid: "No guesswork, no extra clutter: just practical value from day one.",
+      high: "Your old routine deserves an early retirement.",
     }[h];
 
     const promoClose = {
       low:
         d === "high"
-          ? "Switch today and cut closing time in half."
-          : "Explore how our team can support your transition.",
+          ? "Make the switch today and cut wasted effort in half."
+          : "Explore how our team can support your goals.",
       mid:
         d === "high"
-          ? "Try it this week, and feel the difference on day one."
-          : "Start a guided walkthrough whenever your team is ready.",
+          ? "Try it this week and feel the difference right away."
+          : "Get started at your own pace whenever you are ready.",
       high:
         d === "high"
-          ? `Move to ${safeBrand} now and reclaim your evenings!`
-          : `Ready for smoother closing hours? ${safeBrand} is right here with you!`,
+          ? `Switch to ${safeBrand} now and reclaim your time!`
+          : `Ready for an easier routine? ${safeBrand} is right here with you!`,
     }[e];
 
     const tipLead = {
-      low: "Operational Tip:",
-      mid: "Quick habit worth trying:",
-      high: "Pro move for busy days:",
+      low: "Practical insight:",
+      mid: "Small habit worth trying:",
+      high: "Simple move for busy days:",
     }[f];
 
     const tipBody = {
-      low: "Reconcile cash and digital payments at shift handover rather than week-end.",
-      mid: "Log stock adjustments right when deliveries arrive. Your future self will thank you.",
-      high: "Stop guessing how much milk is left by eyeballing the fridge; let auto-deduct handle it.",
+      low: "Review your key priorities in a short daily check-in instead of waiting until the end of the week.",
+      mid: "Set up a quick checklist before you wrap up today so tomorrow starts smoothly.",
+      high: "Stop relying on memory when things get hectic; let a clear routine handle the heavy lifting.",
     }[d];
 
     const tipFlavor = {
       low:
         e === "high"
-          ? "Consistent daily habits create extraordinary clarity!"
-          : "Consistent 5-minute checks prevent compounding discrepancies.",
+          ? "Small daily habits create remarkable clarity!"
+          : "Consistent five-minute reviews prevent small issues from piling up.",
       mid:
         e === "high"
-          ? "Five calm minutes today saves a massive headache on Sunday!"
-          : "Five minutes now saves an hour of detective work on Sunday.",
+          ? "Five calm minutes today saves a huge headache later this week!"
+          : "Five minutes now saves an hour of catch-up on Friday.",
       high:
         e === "high"
-          ? "Zero detective work, more time for coffee!"
-          : "Less spreadsheet archaeology, more time for an actual lunch break.",
+          ? "Less chaos, more time for what actually matters!"
+          : "Less scrambling at the last minute, more time to actually enjoy your break.",
     }[h];
 
     const apologyGreeting = {
-      low: `Dear Partner, we sincerely apologize for the delay in syncing your ${safeBrand} report.`,
-      mid: `Hi there, we're sorry your ${safeBrand} report took longer than usual to sync.`,
-      high: `Hey Partner, quick heads-up: our sync hit a speed bump, and that's on us.`,
+      low: `Dear Customer, we sincerely apologize for the delay in your ${safeBrand} update.`,
+      mid: `Hi there, we are sorry your ${safeBrand} request took longer than expected.`,
+      high: `Hey there, quick heads-up: we hit a delay on our side, and that is on us.`,
     }[f];
 
     const apologyAction = {
-      low: "We deeply appreciate your patience while our engineers carefully restore full speed.",
-      mid: "Our engineering team is actively resolving the queue right now.",
-      high: "We've isolated the bottleneck and are pushing the fix immediately.",
+      low: "We appreciate your patience while our team carefully restores full speed.",
+      mid: "Our team is actively resolving the delay right now.",
+      high: "We found the exact bottleneck and are rolling out the fix immediately.",
     }[d];
 
     const apologyClosing = {
       low:
         h === "high"
-          ? "Everything will be back to normal shortly, so no need to refresh 40 times."
-          : "We will notify you the moment normal performance resumes.",
+          ? "Everything will be back shortly, so no need to refresh forty times."
+          : "We will notify you the moment normal service resumes.",
       mid:
         e === "high"
-          ? "Thank you so much for sticking with us. We're right on it!"
-          : "Thank you for bearing with us; we'll update you shortly.",
+          ? "Thank you so much for sticking with us. We are right on it!"
+          : "Thank you for bearing with us; we will send an update shortly.",
       high:
         h === "high"
-          ? "Hang tight, we're bringing your dashboard back up to speed right away!"
-          : "Thanks for your trust. Your data is safe and syncing shortly!",
+          ? "Hang tight, we are getting everything back up to full speed right away!"
+          : "Thanks for your trust. Everything is safe and back on track shortly!",
     }[e];
 
     return [
@@ -276,77 +277,77 @@ export function generateInstantVoicePreview(
     ];
   }
 
-  // Indonesian copy variations
+  // Indonesian copy variations (industry-neutral)
   const idPromoHeadline = {
-    low: `Perkenalkan pembaruan operasional terbaru dari ${safeBrand}.`,
-    mid: `Cara lebih rapi mengelola operasional harian bersama ${safeBrand}.`,
-    high: `Masih tutup buku lembur tiap malam? ${safeBrand} bereskan dalam 5 menit.`,
+    low: `Perkenalkan pembaruan terbaru dari ${safeBrand}.`,
+    mid: `Cara lebih rapi mendapatkan hasil maksimal bersama ${safeBrand}.`,
+    high: `Masih repot dengan cara lama? ${safeBrand} bikin semuanya lebih praktis.`,
   }[f];
 
   const idPromoMiddle = {
-    low: "Dirancang untuk meminimalkan selisih pencatatan di setiap pergantian shift.",
-    mid: "Tanpa tab Excel berlapis: semua angka sudah rapi sebelum pintu toko ditutup.",
-    high: "Kasihan kalkulator di meja kasir, waktunya dikasih pensiun dini.",
+    low: "Dirancang untuk menghadirkan kualitas yang konsisten di setiap langkah.",
+    mid: "Tanpa proses berbelit: manfaat langsung terasa sejak hari pertama.",
+    high: "Cara lama yang bikin pusing sudah waktunya dikasih pensiun dini.",
   }[h];
 
   const idPromoClose = {
     low:
       d === "high"
-        ? "Beralih sekarang dan pangkas waktu rekap harian hingga separuhnya."
-        : "Jadwalkan sesi perkenalan bersama tim kami sesuai kesiapan bisnis Anda.",
+        ? "Beralih sekarang dan pangkas waktu kerja harian hingga separuhnya."
+        : "Pelajari bagaimana tim kami dapat mendukung kebutuhan Anda.",
     mid:
       d === "high"
-        ? "Coba minggu ini dan langsung rasakan bedanya di hari pertama."
-        : "Mulai pelan-pelan bersama Tim Pendamping kami kapan pun Anda siap.",
+        ? "Coba minggu ini dan langsung rasakan bedanya sejak hari pertama."
+        : "Mulai perlahan sesuai ritme Anda kapan pun sudah siap.",
     high:
       d === "high"
-        ? `Pakai ${safeBrand} sekarang dan rebut kembali waktu istirahat malam Anda!`
-        : `Siap tutup kasir lebih tenang hari ini? ${safeBrand} siap menemani langkah bisnis Anda!`,
+        ? `Pakai ${safeBrand} sekarang dan rebut kembali waktu luang Anda!`
+        : `Siap menjalani hari yang lebih ringan? ${safeBrand} siap menemani langkah Anda!`,
   }[e];
 
   const idTipHeadline = {
-    low: "Catatan Operasional:",
+    low: "Catatan praktis:",
     mid: "Kebiasaan kecil yang berdampak besar:",
-    high: "Trik simpel biar shift sore anti drama:",
+    high: "Trik simpel biar hari padat tetap santai:",
   }[f];
 
   const idTipCore = {
-    low: "Lakukan pencocokan kas tunai dan pembayaran digital setiap pergantian shift, bukan menunggu akhir pekan.",
-    mid: "Biasakan mencatat stok masuk tepat saat barang tiba agar selisih gudang tidak menumpuk.",
-    high: "Berhenti menebak sisa bahan baku pakai insting; biarkan sistem memotong takaran otomatis tiap transaksi.",
+    low: "Lakukan evaluasi singkat setiap hari secara rutin, bukan menunggu menumpuk di akhir pekan.",
+    mid: "Siapkan daftar prioritas sederhana sebelum menutup hari agar esok berjalan lebih terarah.",
+    high: "Berhenti mengandalkan ingatan saat jadwal padat; biarkan alur kerja yang rapi bekerja untuk Anda.",
   }[d];
 
   const idTipTail = {
     low:
       e === "high"
-        ? "Kebiasaan rapi 5 menit setiap hari membawa ketenangan luar biasa!"
-        : "Pengecekan rutin lima menit mencegah selisih berantai di akhir bulan.",
+        ? "Kebiasaan rapi lima menit setiap hari membawa ketenangan luar biasa!"
+        : "Pengecekan rutin lima menit mencegah kendala kecil menumpuk di akhir bulan.",
     mid:
       e === "high"
         ? "Lima menit santai hari ini menyelamatkan akhir pekan Anda dari pusing massal!"
-        : "Lima menit hari ini menghemat satu jam kerja detektif di hari Minggu.",
+        : "Lima menit hari ini menghemat satu jam kerja tambahan di akhir minggu.",
     high:
       e === "high"
-        ? "Nol drama selisih, lebih banyak waktu buat ngopi santai!"
-        : "Lebih sedikit arkeologi struk kertas, lebih banyak waktu buat istirahat beneran.",
+        ? "Nol drama kejar-kejaran, lebih banyak waktu buat santai!"
+        : "Lebih sedikit panik di menit terakhir, lebih banyak waktu buat istirahat beneran.",
   }[h];
 
   const idApologyHeadline = {
-    low: `Kepada Rekan Mitra, kami memohon maaf atas keterlambatan sinkronisasi laporan ${safeBrand}.`,
-    mid: `Halo Rekan Mitra, mohon maaf proses sinkronisasi laporan ${safeBrand} sedikit melambat.`,
-    high: `Hai Rekan Mitra, info cepat: sinkronisasi kami lagi tersendat, dan ini tanggung jawab kami sepenuhnya.`,
+    low: `Kepada Pelanggan, kami memohon maaf atas keterlambatan pembaruan layanan ${safeBrand}.`,
+    mid: `Halo, mohon maaf proses permintaan Anda di ${safeBrand} memakan waktu lebih lama dari biasanya.`,
+    high: `Hai, info cepat: ada sedikit hambatan di sisi kami, dan ini tanggung jawab kami sepenuhnya.`,
   }[f];
 
   const idApologyMiddle = {
-    low: "Kami sangat menghargai kesabaran Anda sementara tim teknis kami memulihkan kinerja secara bertahap.",
-    mid: "Tim teknis kami sedang menangani antrean data ini secara aktif sekarang juga.",
-    high: "Akar masalahnya sudah kami temukan dan perbaikan sedang langsung kami dorong saat ini.",
+    low: "Kami sangat menghargai kesabaran Anda sementara tim kami memulihkan layanan secara bertahap.",
+    mid: "Tim kami sedang menangani antrean ini secara aktif sekarang juga.",
+    high: "Akar masalahnya sudah kami temukan dan perbaikan sedang langsung kami jalankan saat ini.",
   }[d];
 
   const idApologyTail = {
     low:
       h === "high"
-        ? "Sebentar lagi kembali ngebut, tidak perlu tekan refresh empat puluh kali ya."
+        ? "Sebentar lagi kembali lancar, tidak perlu tekan muat ulang berkali-kali ya."
         : "Kami akan segera mengabarkan begitu seluruh layanan kembali berjalan normal.",
     mid:
       e === "high"
@@ -354,8 +355,8 @@ export function generateInstantVoicePreview(
         : "Terima kasih atas pengertiannya, kami segera beri kabar pembaruan.",
     high:
       h === "high"
-        ? "Tunggu sebentar ya, dashboard Anda sedang kami jemput kembali ke kecepatan penuh!"
-        : "Terima kasih atas kepercayaannya. Data transaksi Anda aman dan segera tersinkron!",
+        ? "Tunggu sebentar ya, semuanya sedang kami kembalikan ke kecepatan penuh!"
+        : "Terima kasih atas kepercayaannya. Semuanya aman dan segera kembali normal!",
   }[e];
 
   return [

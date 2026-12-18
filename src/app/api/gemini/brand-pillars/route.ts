@@ -22,7 +22,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = (await req.json()) as { brand?: BrandProfile };
+    const body = (await req.json()) as {
+      brand?: BrandProfile;
+      maxPillars?: number;
+    };
     if (!body?.brand) {
       return NextResponse.json(
         { error: "Data brand tidak lengkap." },
@@ -30,8 +33,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const pillarCount =
+      typeof body.maxPillars === "number" && body.maxPillars >= 1
+        ? Math.min(3, Math.round(body.maxPillars))
+        : 3;
+
     const ai = new GoogleGenAI({ apiKey });
-    const prompt = buildBrandPillarsPrompt(body.brand);
+    const prompt = buildBrandPillarsPrompt(body.brand, pillarCount);
 
     const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.6-flash";
 
@@ -83,7 +91,7 @@ export async function POST(req: NextRequest) {
     };
 
     const pillars: VoicePillar[] = (parsed.pillars ?? [])
-      .slice(0, 3)
+      .slice(0, pillarCount)
       .map((item, idx) => ({
         id: `pillar-${Date.now()}-${idx + 1}`,
         title: item.title,

@@ -12,23 +12,26 @@ import {
 } from "lucide-react";
 import { useBrandRail } from "@/context/brandrail-context";
 import { BRAND_ARCHETYPES } from "@/lib/voice-matrix";
-import { FREE_TIER_LIMITS } from "@/types/brandrail";
 
 export default function OverviewPage() {
   const {
-    state,
     activeBrand,
+    displayBrandName,
     brandGlossaryTerms,
     brandKeyMessages,
     brandForbiddenWords,
     brandHistory,
     totalRulesCount,
+    isGuest,
+    isPro,
+    effectiveGenerationsLimit,
     remainingGenerations,
     uiLanguage,
     t,
   } = useBrandRail();
 
-  const isPro = state.plan === "pro";
+  const isBrandEmpty = !activeBrand.name.trim();
+  const isId = uiLanguage === "id";
   const activeArchetype = BRAND_ARCHETYPES.find(
     (a) => a.id === activeBrand.archetypeId
   );
@@ -40,34 +43,52 @@ export default function OverviewPage() {
         <div className="max-w-2xl space-y-1.5">
           {activeArchetype && (
             <span className="inline-block rounded-full bg-subtle px-2.5 py-0.5 text-xs font-medium text-muted">
-              {uiLanguage === "id"
-                ? activeArchetype.nameId
-                : activeArchetype.name}
+              {isId ? activeArchetype.nameId : activeArchetype.name}
             </span>
           )}
           <h1 className="text-2xl font-semibold tracking-tight text-ink">
-            {activeBrand.name}
+            {isBrandEmpty
+              ? isId
+                ? "Mulai atur workspace brand Anda"
+                : "Set up your brand workspace"
+              : displayBrandName}
           </h1>
           <p className="text-sm leading-relaxed text-muted">
-            {activeBrand.description}
+            {activeBrand.description.trim()
+              ? activeBrand.description
+              : isId
+              ? "Isi profil brand dan nada suara Anda di Brand DNA terlebih dahulu agar setiap audit dan konten sesuai karakter brand."
+              : "Add your brand profile and tone settings in Brand DNA first so every audit and generated draft sounds unmistakably yours."}
           </p>
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-          <Link
-            href="/checker"
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-hairline bg-white px-4 text-[13.5px] font-medium text-ink transition hover:bg-subtle"
-          >
-            <ShieldCheck className="h-4 w-4 text-rail" aria-hidden="true" />
-            {t.overview.checkCopy}
-          </Link>
-          <Link
-            href="/studio"
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-rail px-4 text-[13.5px] font-medium text-white transition hover:bg-rail-hover"
-          >
-            <PenLine className="h-4 w-4" aria-hidden="true" />
-            {t.overview.draftContent}
-          </Link>
+          {isBrandEmpty ? (
+            <Link
+              href="/brand-dna?tab=profile"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-rail px-4 text-[13.5px] font-medium text-white transition hover:bg-rail-hover"
+            >
+              <Dna className="h-4 w-4" aria-hidden="true" />
+              {isId ? "Atur Brand DNA" : "Set up Brand DNA"}
+            </Link>
+          ) : (
+            <>
+              <Link
+                href="/checker"
+                className="inline-flex h-10 items-center gap-2 rounded-lg border border-hairline bg-white px-4 text-[13.5px] font-medium text-ink transition hover:bg-subtle"
+              >
+                <ShieldCheck className="h-4 w-4 text-rail" aria-hidden="true" />
+                {t.overview.checkCopy}
+              </Link>
+              <Link
+                href="/studio"
+                className="inline-flex h-10 items-center gap-2 rounded-lg bg-rail px-4 text-[13.5px] font-medium text-white transition hover:bg-rail-hover"
+              >
+                <PenLine className="h-4 w-4" aria-hidden="true" />
+                {t.overview.draftContent}
+              </Link>
+            </>
+          )}
         </div>
       </section>
 
@@ -141,12 +162,7 @@ export default function OverviewPage() {
 
             <div className="mt-5 flex items-center justify-between gap-2 border-t border-hairline pt-3.5 text-xs">
               <span className="font-medium text-muted">
-                {isPro
-                  ? t.overview.glossaryCountPro(totalRulesCount)
-                  : t.overview.glossaryCountFree(
-                      totalRulesCount,
-                      FREE_TIER_LIMITS.maxRulesTotal
-                    )}
+                {t.overview.glossaryCountPro(totalRulesCount)}
               </span>
               <span className="shrink-0 whitespace-nowrap font-semibold text-rail-ink">
                 {t.overview.glossaryCta}
@@ -214,7 +230,15 @@ export default function OverviewPage() {
               <span className="font-medium text-muted">
                 {isPro
                   ? t.nav.proUnlimited
-                  : t.nav.freeLeft(remainingGenerations, state.generationsLimit)}
+                  : isGuest
+                  ? t.nav.guestLeft(
+                      remainingGenerations,
+                      effectiveGenerationsLimit
+                    )
+                  : t.nav.freeLeft(
+                      remainingGenerations,
+                      effectiveGenerationsLimit
+                    )}
               </span>
               <span className="shrink-0 whitespace-nowrap font-semibold text-rail-ink">
                 {t.overview.studioCta}
@@ -342,7 +366,7 @@ export default function OverviewPage() {
               </Link>
             </div>
             <p className="mt-1 text-xs text-muted">
-              {t.overview.guardrailsSub(activeBrand.name)}
+              {t.overview.guardrailsSub(displayBrandName)}
             </p>
 
             {/* Clean 3-row summary instead of crowded lists & pill walls */}

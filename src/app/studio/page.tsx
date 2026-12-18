@@ -48,16 +48,19 @@ function getTodayDateString(): string {
 }
 
 const DURATION_PRESETS = [15, 30, 45, 60];
-const SLIDE_PRESETS = [4, 5, 6, 8, 10];
+const SLIDE_PRESETS = [5, 8, 10, 15, 20];
 
 export default function ContentStudioPage() {
   const {
-    state,
     activeBrand,
+    displayBrandName,
     brandGlossaryTerms,
     brandKeyMessages,
     brandForbiddenWords,
     brandHistory,
+    isGuest,
+    isPro,
+    effectiveGenerationsLimit,
     canGenerateContent,
     remainingGenerations,
     geminiApiKey,
@@ -174,7 +177,7 @@ export default function ContentStudioPage() {
 
   const handleGenerate = async () => {
     if (!canGenerateContent) {
-      openUpgradeModal("generation_quota");
+      openUpgradeModal(isGuest ? "guest_limit" : "generation_quota");
       return;
     }
 
@@ -295,6 +298,10 @@ export default function ContentStudioPage() {
 
   const handleOpenSaveModal = () => {
     if (!output) return;
+    if (isGuest) {
+      openUpgradeModal("guest_limit");
+      return;
+    }
     const existing = currentSavedId
       ? brandHistory.find((h) => h.id === currentSavedId)
       : null;
@@ -349,9 +356,25 @@ export default function ContentStudioPage() {
           {t.studio.title}
         </h1>
         <p className="mt-1 text-sm text-muted">
-          {t.studio.subtitle(activeBrand.name)}
+          {t.studio.subtitle(displayBrandName)}
         </p>
       </div>
+
+      {!activeBrand.name.trim() && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rail-border bg-rail-soft/60 px-4 py-3 text-xs text-rail-ink">
+          <span>
+            {uiLanguage === "id"
+              ? "Tips: Lengkapi nama dan deskripsi brand di Brand DNA terlebih dahulu agar hasil konten lebih akurat."
+              : "Tip: Add your brand name and business description in Brand DNA first for more tailored copy."}
+          </span>
+          <Link
+            href="/brand-dna?tab=profile"
+            className="shrink-0 font-semibold underline-offset-2 hover:underline"
+          >
+            {uiLanguage === "id" ? "Isi Brand DNA" : "Set up Brand DNA"}
+          </Link>
+        </div>
+      )}
 
       {/* Open Two-Column Composer & Output */}
       <div className="grid gap-7 lg:grid-cols-12">
@@ -479,13 +502,13 @@ export default function ContentStudioPage() {
                     id="studio-slides-input"
                     type="number"
                     min={3}
-                    max={10}
+                    max={20}
                     inputMode="numeric"
                     value={slideCount}
                     onChange={(e) => {
                       const val = Number(e.target.value);
                       if (!Number.isNaN(val)) {
-                        setSlideCount(Math.max(3, Math.min(10, val)));
+                        setSlideCount(Math.max(3, Math.min(20, val)));
                       }
                     }}
                     className="h-9 w-full rounded-lg border border-control bg-white pl-3 pr-14 text-sm text-ink focus:border-rail"
@@ -563,8 +586,22 @@ export default function ContentStudioPage() {
               </div>
 
               {activeKeyMessages.length === 0 ? (
-                <p className="text-xs text-muted">
-                  No key messages in Glossary yet.
+                <p className="text-xs leading-relaxed text-muted">
+                  {isGuest
+                    ? uiLanguage === "id"
+                      ? "Masuk dengan Google gratis untuk menambahkan pesan kunci & aturan glosarium."
+                      : "Sign in with Google for free to add key messages and glossary rules."
+                    : uiLanguage === "id"
+                    ? "Belum ada pesan kunci di Glosarium. "
+                    : "No key messages in Glossary yet. "}
+                  {!isGuest && (
+                    <Link
+                      href="/glossary"
+                      className="font-medium text-rail-ink hover:underline"
+                    >
+                      {uiLanguage === "id" ? "Tambah di Glosarium" : "Add in Glossary"}
+                    </Link>
+                  )}
                 </p>
               ) : (
                 <div className="space-y-2">
@@ -632,9 +669,17 @@ export default function ContentStudioPage() {
                   {activeForbiddenWords.length} forbidden active
                 </span>
                 <span>
-                  {state.plan === "pro"
-                    ? "Pro Unlimited"
-                    : `${remainingGenerations}/${state.generationsLimit} left`}
+                  {isPro
+                    ? t.nav.proUnlimited
+                    : isGuest
+                    ? t.nav.guestLeft(
+                        remainingGenerations,
+                        effectiveGenerationsLimit
+                      )
+                    : t.nav.freeLeft(
+                        remainingGenerations,
+                        effectiveGenerationsLimit
+                      )}
                 </span>
               </div>
             </div>

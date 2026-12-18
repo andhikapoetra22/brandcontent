@@ -3,10 +3,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, PanelLeft, Search, X } from "lucide-react";
+import { Check, Crown, Lock, LogOut, PanelLeft, Search, User, X } from "lucide-react";
 import { useBrandRail } from "@/context/brandrail-context";
 import { NewBrandModal } from "@/components/modals/new-brand-modal";
-import { UpgradeModal } from "@/components/modals/upgrade-modal";
+import { GoogleIcon, UpgradeModal } from "@/components/modals/upgrade-modal";
 import { BrandMark } from "./brand-mark";
 import { Sidebar } from "./sidebar";
 
@@ -17,26 +17,45 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [globalQuery, setGlobalQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
   const {
-    state,
     activeBrand,
+    displayBrandName,
     brandGlossaryTerms,
     brandKeyMessages,
     brandForbiddenWords,
     openUpgradeModal,
     isHydrated,
+    isGuest,
+    isPro,
     uiLanguage,
     setUiLanguage,
     t,
     authSession,
+    loginWithGoogle,
     logout,
   } = useBrandRail();
 
   const isPublicPage = pathname === "/" || pathname.startsWith("/login");
+  const isGuestAllowedRoute =
+    pathname === "/overview" ||
+    pathname.startsWith("/brand-dna") ||
+    pathname.startsWith("/studio") ||
+    pathname.startsWith("/profile");
+  const isGuestBlockedRoute = isGuest && !isGuestAllowedRoute;
 
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const searchBoxRef = useRef<HTMLDivElement>(null);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  // Enforce login screen before entering dashboard
+  useEffect(() => {
+    if (!isHydrated || isPublicPage) return;
+    if (!authSession) {
+      router.replace("/login");
+    }
+  }, [isHydrated, isPublicPage, authSession, router]);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -64,9 +83,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => document.removeEventListener("mousedown", onPointerDown);
   }, [searchFocused]);
 
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(e.target as Node)
+      ) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setProfileMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [profileMenuOpen]);
+
   const searchResults = useMemo(() => {
     const q = globalQuery.trim().toLowerCase();
-    if (!q) return [];
+    if (!q || isGuest) return [];
 
     const results: Array<{
       id: string;
@@ -125,6 +165,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return results.slice(0, 6);
   }, [
     globalQuery,
+    isGuest,
     brandGlossaryTerms,
     brandKeyMessages,
     brandForbiddenWords,
@@ -139,6 +180,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const currentSection =
     pathname === "/overview"
       ? t.nav.overview
+      : pathname.startsWith("/profile")
+      ? t.profile.title
       : pathname.startsWith("/glossary")
       ? t.nav.glossary
       : pathname.startsWith("/checker")
@@ -149,7 +192,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ? t.nav.studio
       : t.nav.brandDna;
 
-  const brandInitials = (activeBrand.name || "BR")
+  const accountInitials = (authSession?.name?.trim() || "G")
     .split(/\s+/)
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? "")
@@ -157,6 +200,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (isPublicPage) {
     return <>{children}</>;
+  }
+
+  // Avoid flashing workspace UI while redirecting unauthenticated visitors to /login
+  if (!isHydrated || !authSession) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-canvas text-ink">
+        <p className="text-sm text-muted">Loading workspace...</p>
+      </div>
+    );
   }
 
   return (
@@ -202,7 +254,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             /
           </span>
           <span className="hidden truncate text-[13px] text-muted md:inline">
-            {activeBrand.name}
+            {displayBrandName}
           </span>
           <span aria-hidden="true" className="hidden text-control lg:inline">
             /
@@ -213,64 +265,79 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <div className="flex items-center gap-2.5">
-          <div ref={searchBoxRef} className="relative hidden w-64 sm:block lg:w-80">
-            <label htmlFor="global-cms-search" className="sr-only">
-              Search glossary, pillars, and guardrails
-            </label>
-            <Search
-              className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted"
-              aria-hidden="true"
-            />
-            <input
-              id="global-cms-search"
-              type="search"
-              value={globalQuery}
-              onFocus={() => setSearchFocused(true)}
-              onChange={(e) => setGlobalQuery(e.target.value)}
-              placeholder={t.header.searchPlaceholder(activeBrand.name)}
-              className="h-9 w-full rounded-lg border border-hairline bg-subtle pl-9 pr-8 text-[13px] text-ink placeholder:text-muted transition focus:border-rail focus:bg-white"
-            />
-            {globalQuery && (
-              <button
-                type="button"
-                onClick={() => setGlobalQuery("")}
-                aria-label="Clear search"
-                className="absolute right-2 top-2 inline-flex h-5 w-5 items-center justify-center rounded text-muted hover:bg-segment hover:text-ink"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            )}
+          {!isGuest && (
+            <div
+              ref={searchBoxRef}
+              className="relative hidden w-64 sm:block lg:w-80"
+            >
+              <label htmlFor="global-cms-search" className="sr-only">
+                Search glossary, pillars, and guardrails
+              </label>
+              <Search
+                className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted"
+                aria-hidden="true"
+              />
+              <input
+                id="global-cms-search"
+                type="search"
+                value={globalQuery}
+                onFocus={() => setSearchFocused(true)}
+                onChange={(e) => setGlobalQuery(e.target.value)}
+                placeholder={t.header.searchPlaceholder(displayBrandName)}
+                className="h-9 w-full rounded-lg border border-hairline bg-subtle pl-9 pr-8 text-[13px] text-ink placeholder:text-muted transition focus:border-rail focus:bg-white"
+              />
+              {globalQuery && (
+                <button
+                  type="button"
+                  onClick={() => setGlobalQuery("")}
+                  aria-label="Clear search"
+                  className="absolute right-2 top-2 inline-flex h-5 w-5 items-center justify-center rounded text-muted hover:bg-segment hover:text-ink"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
 
-            {searchFocused && globalQuery.trim() && (
-              <div className="absolute left-0 right-0 top-full z-40 mt-1.5 rounded-xl border border-hairline bg-white py-1.5 shadow-lg">
-                {searchResults.length === 0 ? (
-                  <div className="px-3.5 py-2.5 text-xs text-muted">
-                    {t.header.noSearchMatch(globalQuery)}
-                  </div>
-                ) : (
-                  searchResults.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setSearchFocused(false);
-                        setGlobalQuery("");
-                        router.push(item.href);
-                      }}
-                      className="flex w-full items-center justify-between px-3.5 py-2 text-left text-[13px] text-ink hover:bg-subtle"
-                    >
-                      <span className="truncate font-medium">{item.label}</span>
-                      <span className="ml-2 shrink-0 rounded-full bg-subtle px-2 py-0.5 text-[11px] text-muted">
-                        {item.category}
-                      </span>
-                    </button>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
+              {searchFocused && globalQuery.trim() && (
+                <div className="absolute left-0 right-0 top-full z-40 mt-1.5 rounded-xl border border-hairline bg-white py-1.5 shadow-lg">
+                  {searchResults.length === 0 ? (
+                    <div className="px-3.5 py-2.5 text-xs text-muted">
+                      {t.header.noSearchMatch(globalQuery)}
+                    </div>
+                  ) : (
+                    searchResults.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setSearchFocused(false);
+                          setGlobalQuery("");
+                          router.push(item.href);
+                        }}
+                        className="flex w-full items-center justify-between px-3.5 py-2 text-left text-[13px] text-ink hover:bg-subtle"
+                      >
+                        <span className="truncate font-medium">
+                          {item.label}
+                        </span>
+                        <span className="ml-2 shrink-0 rounded-full bg-subtle px-2 py-0.5 text-[11px] text-muted">
+                          {item.category}
+                        </span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
-          {state.plan === "free" && (
+          {isGuest ? (
+            <button
+              type="button"
+              onClick={() => openUpgradeModal("guest_limit")}
+              className="hidden h-9 items-center rounded-lg border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-900 transition hover:bg-amber-100 sm:inline-flex"
+            >
+              {t.header.guest}
+            </button>
+          ) : !isPro ? (
             <button
               type="button"
               onClick={() => openUpgradeModal("general")}
@@ -278,25 +345,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               {t.header.free}
             </button>
-          )}
+          ) : null}
 
           <div
             role="group"
             aria-label="Interface language"
             className="inline-flex h-9 shrink-0 items-center rounded-lg border border-hairline bg-subtle p-0.5"
           >
-            <button
-              type="button"
-              onClick={() => setUiLanguage("en")}
-              aria-pressed={uiLanguage === "en"}
-              className={`h-full rounded-md px-2.5 text-xs font-semibold transition ${
-                uiLanguage === "en"
-                  ? "bg-white text-ink shadow-sm"
-                  : "text-muted hover:text-ink"
-              }`}
-            >
-              EN
-            </button>
             <button
               type="button"
               onClick={() => setUiLanguage("id")}
@@ -309,34 +364,104 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               ID
             </button>
+            <button
+              type="button"
+              onClick={() => setUiLanguage("en")}
+              aria-pressed={uiLanguage === "en"}
+              className={`h-full rounded-md px-2.5 text-xs font-semibold transition ${
+                uiLanguage === "en"
+                  ? "bg-white text-ink shadow-sm"
+                  : "text-muted hover:text-ink"
+              }`}
+            >
+              EN
+            </button>
           </div>
 
-          <span
-            title={`Active brand: ${activeBrand.name}`}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rail text-xs font-semibold text-white"
-          >
-            {brandInitials}
-          </span>
+          <div ref={profileMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setProfileMenuOpen((v) => !v)}
+              aria-haspopup="menu"
+              aria-expanded={profileMenuOpen}
+              aria-label="Account and profile menu"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rail text-xs font-semibold text-white transition hover:bg-rail-hover"
+            >
+              {accountInitials}
+            </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              logout();
-              router.push("/login");
-            }}
-            title={
-              authSession?.mode === "user"
-                ? `Sign out (${authSession.email ?? authSession.name})`
-                : "Guest session: Sign in or switch account"
-            }
-            aria-label="Sign out"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline bg-white px-2.5 text-xs font-medium text-muted transition hover:bg-subtle hover:text-ink"
-          >
-            <span className="hidden sm:inline">
-              {authSession?.mode === "user" ? authSession.name : "Guest"}
-            </span>
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+            {profileMenuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 top-full z-40 mt-2 w-60 rounded-xl border border-hairline bg-white py-1.5 shadow-lg"
+              >
+                <div className="border-b border-hairline px-3.5 py-2.5">
+                  <div className="truncate text-xs font-semibold text-ink">
+                    {authSession.name}
+                  </div>
+                  <div className="mt-0.5 truncate text-[11px] text-muted">
+                    {authSession.email || t.header.guest}
+                  </div>
+                </div>
+
+                <div className="py-1">
+                  <Link
+                    href="/profile"
+                    role="menuitem"
+                    onClick={() => setProfileMenuOpen(false)}
+                    className="flex w-full items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-ink transition hover:bg-subtle"
+                  >
+                    <User className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
+                    {t.profile.menuLabel}
+                  </Link>
+
+                  {isGuest ? (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        void loginWithGoogle();
+                      }}
+                      className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs font-medium text-rail-ink transition hover:bg-rail-soft"
+                    >
+                      <GoogleIcon className="h-3.5 w-3.5" />
+                      {t.login.googleBtn}
+                    </button>
+                  ) : !isPro ? (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        openUpgradeModal("general");
+                      }}
+                      className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs font-medium text-rail-ink transition hover:bg-rail-soft"
+                    >
+                      <Crown className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t.nav.upgrade}
+                    </button>
+                  ) : null}
+                </div>
+
+                <div className="border-t border-hairline pt-1">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      logout();
+                      router.push("/login");
+                    }}
+                    className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs font-medium text-red-700 transition hover:bg-red-50"
+                  >
+                    <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t.profile.signOut}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
@@ -372,15 +497,58 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className="min-w-0 flex-1 bg-canvas px-4 py-7 sm:px-8 lg:px-10"
         >
           <div className="mx-auto w-full max-w-6xl">
-            {!isHydrated ? (
-              <div
-                className="space-y-4"
-                aria-busy="true"
-                aria-label="Loading workspace"
-              >
-                <div className="h-7 w-48 rounded-lg bg-segment" />
-                <p className="text-sm text-muted">Loading workspace...</p>
-                <div className="h-48 w-full rounded-xl bg-white" />
+            {isGuestBlockedRoute ? (
+              <div className="mx-auto max-w-xl rounded-2xl border border-hairline bg-white p-7 shadow-sm sm:p-8">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900">
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t.guestGate.badge}
+                </div>
+                <h1 className="mt-4 text-xl font-semibold tracking-tight text-ink">
+                  {t.guestGate.title(currentSection)}
+                </h1>
+                <p className="mt-2 text-sm leading-relaxed text-muted">
+                  {t.guestGate.subtitle}
+                </p>
+
+                <div className="mt-5 rounded-xl border border-hairline bg-canvas p-4">
+                  <div className="text-xs font-semibold text-ink">
+                    {t.guestGate.unlockListTitle}
+                  </div>
+                  <ul className="mt-2.5 space-y-1.5 text-xs text-muted">
+                    {t.login.googlePerks.map((perk) => (
+                      <li key={perk} className="flex items-start gap-2">
+                        <Check
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rail"
+                          aria-hidden="true"
+                        />
+                        <span>{perk}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="mt-6 flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => void loginWithGoogle()}
+                    className="inline-flex h-10 items-center gap-2 rounded-xl bg-rail px-4 text-sm font-semibold text-white transition hover:bg-rail-hover"
+                  >
+                    <GoogleIcon className="h-4 w-4 rounded-full bg-white p-0.5" />
+                    {t.guestGate.googleCta}
+                  </button>
+                  <Link
+                    href="/brand-dna"
+                    className="inline-flex h-10 items-center rounded-xl border border-hairline bg-white px-4 text-xs font-medium text-ink transition hover:bg-subtle"
+                  >
+                    {t.guestGate.backToDna}
+                  </Link>
+                  <Link
+                    href="/studio"
+                    className="inline-flex h-10 items-center rounded-xl border border-hairline bg-white px-4 text-xs font-medium text-ink transition hover:bg-subtle"
+                  >
+                    {t.guestGate.goToStudio}
+                  </Link>
+                </div>
               </div>
             ) : (
               children
