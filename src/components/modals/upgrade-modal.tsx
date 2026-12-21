@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { Check, Crown, X, Zap } from "lucide-react";
+import { AlertTriangle, Check, Crown, X, Zap } from "lucide-react";
 import { UpgradeReason, useBrandRail } from "@/context/brandrail-context";
 import { UiLanguage } from "@/lib/i18n";
 
@@ -146,6 +146,7 @@ export function UpgradeModal() {
     closeUpgradeModal,
     upgradeToPro,
     loginWithGoogle,
+    authError,
     isGuest,
     uiLanguage,
     t,
@@ -277,6 +278,18 @@ export function UpgradeModal() {
                 <GoogleIcon className="h-4 w-4 rounded-full bg-white p-0.5" />
                 {t.login.googleBtn}
               </button>
+              {authError && (
+                <div
+                  role="alert"
+                  className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs leading-relaxed text-red-800"
+                >
+                  <AlertTriangle
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-700"
+                    aria-hidden="true"
+                  />
+                  <span>{authError}</span>
+                </div>
+              )}
             </div>
 
             <div className="flex flex-col justify-between rounded-xl border border-hairline bg-canvas p-5">

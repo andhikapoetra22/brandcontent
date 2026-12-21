@@ -3,25 +3,29 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Loader2, UserCheck } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Loader2, UserCheck } from "lucide-react";
 import { BrandMark } from "@/components/layout/brand-mark";
 import { GoogleIcon } from "@/components/modals/upgrade-modal";
 import { useBrandRail } from "@/context/brandrail-context";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { uiLanguage, setUiLanguage, t, loginAsGuest, loginWithGoogle } =
-    useBrandRail();
+  const {
+    uiLanguage,
+    setUiLanguage,
+    t,
+    loginAsGuest,
+    loginWithGoogle,
+    authError,
+    clearAuthError,
+  } = useBrandRail();
   const [signingInGoogle, setSigningInGoogle] = useState(false);
 
   const handleGoogleLogin = async () => {
+    clearAuthError();
     setSigningInGoogle(true);
-    try {
-      const ok = await loginWithGoogle();
-      if (ok) {
-        router.push("/overview");
-      }
-    } finally {
+    const result = await loginWithGoogle();
+    if (!result.ok) {
       setSigningInGoogle(false);
     }
   };
@@ -118,6 +122,18 @@ export default function LoginPage() {
               <p className="text-center text-xs leading-relaxed text-muted">
                 {t.login.googleDesc}
               </p>
+              {authError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs leading-relaxed text-red-800"
+                >
+                  <AlertTriangle
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-700"
+                    aria-hidden="true"
+                  />
+                  <span>{authError}</span>
+                </div>
+              )}
             </div>
 
             {/* Clean Divider */}

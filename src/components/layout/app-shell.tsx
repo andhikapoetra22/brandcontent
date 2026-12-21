@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Check, Crown, Lock, LogOut, PanelLeft, Search, User, X } from "lucide-react";
+import { AlertTriangle, Check, Crown, Lock, LogOut, PanelLeft, Search, User, X } from "lucide-react";
 import { useBrandRail } from "@/context/brandrail-context";
 import { NewBrandModal } from "@/components/modals/new-brand-modal";
 import { GoogleIcon, UpgradeModal } from "@/components/modals/upgrade-modal";
@@ -33,11 +33,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setUiLanguage,
     t,
     authSession,
+    authError,
     loginWithGoogle,
     logout,
   } = useBrandRail();
 
-  const isPublicPage = pathname === "/" || pathname.startsWith("/login");
+  const isPublicPage =
+    pathname === "/" ||
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/auth");
   const isGuestAllowedRoute =
     pathname === "/overview" ||
     pathname.startsWith("/brand-dna") ||
@@ -385,9 +389,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-haspopup="menu"
               aria-expanded={profileMenuOpen}
               aria-label="Account and profile menu"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rail text-xs font-semibold text-white transition hover:bg-rail-hover"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-rail text-xs font-semibold text-white transition hover:bg-rail-hover"
             >
-              {accountInitials}
+              {authSession.avatarUrl ? (
+                <img
+                  src={authSession.avatarUrl}
+                  alt={authSession.name}
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                accountInitials
+              )}
             </button>
 
             {profileMenuOpen && (
@@ -549,6 +562,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     {t.guestGate.goToStudio}
                   </Link>
                 </div>
+
+                {authError && (
+                  <div
+                    role="alert"
+                    className="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs leading-relaxed text-red-800"
+                  >
+                    <AlertTriangle
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-700"
+                      aria-hidden="true"
+                    />
+                    <span>{authError}</span>
+                  </div>
+                )}
               </div>
             ) : (
               children

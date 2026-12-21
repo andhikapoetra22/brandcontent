@@ -1,4 +1,5 @@
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { BrandProfile, WorkspaceState } from "@/types/brandrail";
 import { LocalStorageRepository } from "./local-repository";
 import { BrandRailRepository } from "./types";
@@ -13,7 +14,10 @@ export class SupabaseRepository implements BrandRailRepository {
   private localCache = new LocalStorageRepository();
 
   constructor(url: string, anonKey: string) {
-    this.client = createClient(url, anonKey);
+    this.client =
+      typeof window !== "undefined"
+        ? getSupabaseBrowserClient() ?? createClient(url, anonKey)
+        : createClient(url, anonKey);
   }
 
   async loadState(): Promise<WorkspaceState> {

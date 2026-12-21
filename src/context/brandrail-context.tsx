@@ -8,11 +8,15 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { createClient } from "@supabase/supabase-js";
+import { User as SupabaseUser } from "@supabase/supabase-js";
 import { DICTIONARIES, UiDictionary, UiLanguage } from "@/lib/i18n";
 import { getBrandRailRepository } from "@/lib/repository";
 import { PersistenceMode } from "@/lib/repository/types";
 import { INITIAL_WORKSPACE_STATE } from "@/lib/seed-data";
+import {
+  getSupabaseBrowserClient,
+  isSupabaseConfigured,
+} from "@/lib/supabase/client";
 import {
   BrandProfile,
   CopyLanguage,
@@ -34,6 +38,28 @@ export interface AuthSession {
   mode: "guest" | "google";
   name: string;
   email?: string;
+  avatarUrl?: string;
+  userId?: string;
+}
+
+function mapSupabaseUserToSession(user: SupabaseUser): AuthSession {
+  const metadata = user.user_metadata ?? {};
+  const fullName =
+    (metadata.full_name as string | undefined) ||
+    (metadata.name as string | undefined) ||
+    user.email?.split("@")[0] ||
+    "Google User";
+  const avatarUrl =
+    (metadata.avatar_url as string | undefined) ||
+    (metadata.picture as string | undefined);
+
+  return {
+    mode: "google",
+    name: fullName,
+    email: user.email,
+    avatarUrl,
+    userId: user.id,
+  };
 }
 
 export type UpgradeReason =
@@ -75,8 +101,11 @@ interface BrandRailContextValue {
   t: UiDictionary;
   // Auth session (Guest / Google)
   authSession: AuthSession | null;
+  isGoogleAuthConfigured: boolean;
+  authError: string | null;
+  clearAuthError: () => void;
   loginAsGuest: () => void;
-  loginWithGoogle: () => Promise<boolean>;
+  loginWithGoogle: () => Promise<{ ok: boolean; error?: string }>;
   updateAccountName: (name: string) => void;
   logout: () => void;
   // API Key status
@@ -165,6 +194,8 @@ export function BrandRailProvider({
   const [hasServerEnvKey, setHasServerEnvKey] = useState(false);
   const [uiLanguage, setUiLanguageState] = useState<UiLanguage>("id");
   const [authSession, setAuthSession] = useState<AuthSession | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const isGoogleAuthConfigured = isSupabaseConfigured();
 
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [upgradeReason, setUpgradeReason] = useState<UpgradeReason>("general");
@@ -173,6 +204,7 @@ export function BrandRailProvider({
 
   useEffect(() => {
     let active = true;
+    const supabase = getSupabaseBrowserClient();
 
     const init = async () => {
       const loaded = await repository.loadState();
@@ -189,6 +221,7 @@ export function BrandRailProvider({
           setUiLanguageState(savedLang);
         }
 
+        let localSession: AuthSession | null = null;
         const savedAuth = window.localStorage.getItem(AUTH_SESSION_STORAGE_KEY);
         if (savedAuth) {
           try {
@@ -197,39 +230,38 @@ export function BrandRailProvider({
               parsed &&
               (parsed.mode === "guest" || parsed.mode === "google")
             ) {
-              setAuthSession(parsed);
+              localSession = parsed;
             }
           } catch {
             // Ignore malformed session
           }
         }
 
-        // Hydrate Supabase Google OAuth session if configured
-        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-        const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-        if (supabaseUrl && supabaseAnonKey) {
+        if (supabase) {
           try {
-            const client = createClient(supabaseUrl, supabaseAnonKey);
-            const { data } = await client.auth.getSession();
+            const { data } = await supabase.auth.getSession();
             const user = data.session?.user;
             if (active && user) {
-              const googleSession: AuthSession = {
-                mode: "google",
-                name:
-                  (user.user_metadata?.full_name as string | undefined) ||
-                  user.email?.split("@")[0] ||
-                  "Google User",
-                email: user.email,
-              };
+              const googleSession = mapSupabaseUserToSession(user);
               setAuthSession(googleSession);
               window.localStorage.setItem(
                 AUTH_SESSION_STORAGE_KEY,
                 JSON.stringify(googleSession)
               );
+            } else if (active && localSession?.mode === "guest") {
+              setAuthSession(localSession);
+            } else if (active && localSession?.mode === "google") {
+              // Supabase session expired or signed out elsewhere
+              window.localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+              setAuthSession(null);
             }
           } catch {
-            // Fallback to local session
+            if (active && localSession?.mode === "guest") {
+              setAuthSession(localSession);
+            }
           }
+        } else if (active && localSession?.mode === "guest") {
+          setAuthSession(localSession);
         }
       }
 
@@ -237,6 +269,34 @@ export function BrandRailProvider({
     };
 
     void init();
+
+    const authSubscription = supabase
+      ? supabase.auth.onAuthStateChange((event, session) => {
+          if (!active) return;
+          if (session?.user) {
+            const googleSession = mapSupabaseUserToSession(session.user);
+            setAuthSession(googleSession);
+            setAuthError(null);
+            setUpgradeModalOpen(false);
+            if (typeof window !== "undefined") {
+              window.localStorage.setItem(
+                AUTH_SESSION_STORAGE_KEY,
+                JSON.stringify(googleSession)
+              );
+            }
+          } else if (event === "SIGNED_OUT") {
+            setAuthSession((prev) => (prev?.mode === "guest" ? prev : null));
+            if (typeof window !== "undefined") {
+              const saved = window.localStorage.getItem(
+                AUTH_SESSION_STORAGE_KEY
+              );
+              if (saved && saved.includes('"google"')) {
+                window.localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+              }
+            }
+          }
+        })
+      : null;
 
     fetch("/api/gemini/status")
       .then((res) => res.json())
@@ -251,6 +311,7 @@ export function BrandRailProvider({
 
     return () => {
       active = false;
+      authSubscription?.data.subscription.unsubscribe();
     };
   }, [repository]);
 
@@ -275,8 +336,13 @@ export function BrandRailProvider({
 
   const t = useMemo(() => DICTIONARIES[uiLanguage], [uiLanguage]);
 
+  const clearAuthError = useCallback(() => {
+    setAuthError(null);
+  }, []);
+
   const loginAsGuest = useCallback(() => {
     const session: AuthSession = { mode: "guest", name: "Guest" };
+    setAuthError(null);
     setAuthSession(session);
     if (typeof window !== "undefined") {
       window.localStorage.setItem(
@@ -286,43 +352,54 @@ export function BrandRailProvider({
     }
   }, []);
 
-  const loginWithGoogle = useCallback(async (): Promise<boolean> => {
-    if (typeof window !== "undefined") {
-      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (supabaseUrl && supabaseAnonKey) {
-        try {
-          const client = createClient(supabaseUrl, supabaseAnonKey);
-          const { error } = await client.auth.signInWithOAuth({
-            provider: "google",
-            options: {
-              redirectTo: `${window.location.origin}/overview`,
-            },
-          });
-          if (!error) {
-            return true;
-          }
-        } catch {
-          // Fallback to local Google Freemium session
-        }
+  const loginWithGoogle = useCallback(async (): Promise<{
+    ok: boolean;
+    error?: string;
+  }> => {
+    setAuthError(null);
+
+    if (typeof window === "undefined") {
+      return { ok: false, error: "Browser environment required." };
+    }
+
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      const msg =
+        uiLanguage === "id"
+          ? "Login Google belum tersambung. Tambahkan NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY di Vercel atau .env.local."
+          : "Google sign-in is not connected yet. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in Vercel or .env.local.";
+      setAuthError(msg);
+      return { ok: false, error: msg };
+    }
+
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+          queryParams: {
+            prompt: "select_account",
+          },
+        },
+      });
+
+      if (error) {
+        setAuthError(error.message);
+        return { ok: false, error: error.message };
       }
-    }
 
-    const session: AuthSession = {
-      mode: "google",
-      name: "Google Account",
-      email: "user@gmail.com",
-    };
-    setAuthSession(session);
-    setUpgradeModalOpen(false);
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(
-        AUTH_SESSION_STORAGE_KEY,
-        JSON.stringify(session)
-      );
+      return { ok: true };
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : uiLanguage === "id"
+            ? "Gagal memulai login Google. Coba lagi."
+            : "Could not start Google sign-in. Please try again.";
+      setAuthError(msg);
+      return { ok: false, error: msg };
     }
-    return true;
-  }, []);
+  }, [uiLanguage]);
 
   const updateAccountName = useCallback((name: string) => {
     const trimmed = name.trim();
@@ -336,19 +413,26 @@ export function BrandRailProvider({
           JSON.stringify(next)
         );
       }
+      if (prev.mode === "google") {
+        const supabase = getSupabaseBrowserClient();
+        if (supabase) {
+          void supabase.auth.updateUser({
+            data: { full_name: trimmed },
+          });
+        }
+      }
       return next;
     });
   }, []);
 
   const logout = useCallback(() => {
+    setAuthError(null);
     setAuthSession(null);
     if (typeof window !== "undefined") {
       window.localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
-      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (supabaseUrl && supabaseAnonKey) {
-        const client = createClient(supabaseUrl, supabaseAnonKey);
-        void client.auth.signOut();
+      const supabase = getSupabaseBrowserClient();
+      if (supabase) {
+        void supabase.auth.signOut();
       }
     }
   }, []);
@@ -806,6 +890,9 @@ export function BrandRailProvider({
     setUiLanguage,
     t,
     authSession,
+    isGoogleAuthConfigured,
+    authError,
+    clearAuthError,
     loginAsGuest,
     loginWithGoogle,
     updateAccountName,

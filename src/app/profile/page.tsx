@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Crown, LogOut, User } from "lucide-react";
+import { AlertTriangle, Check, Crown, LogOut, User } from "lucide-react";
 import { GoogleIcon } from "@/components/modals/upgrade-modal";
 import { useBrandRail } from "@/context/brandrail-context";
 
@@ -17,6 +17,7 @@ export default function ProfilePage() {
     remainingGenerations,
     updateAccountName,
     loginWithGoogle,
+    authError,
     logout,
     openUpgradeModal,
     uiLanguage,
@@ -74,8 +75,17 @@ export default function ProfilePage() {
       <section className="rounded-xl border border-hairline bg-white p-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline pb-5">
           <div className="flex items-center gap-3.5">
-            <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-rail-soft text-rail-ink">
-              <User className="h-5 w-5" aria-hidden="true" />
+            <span className="inline-flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-rail-soft text-rail-ink">
+              {authSession?.avatarUrl ? (
+                <img
+                  src={authSession.avatarUrl}
+                  alt={authSession.name}
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <User className="h-5 w-5" aria-hidden="true" />
+              )}
             </span>
             <div>
               <div className="text-base font-semibold text-ink">
@@ -164,6 +174,19 @@ export default function ProfilePage() {
               </button>
             )}
           </div>
+
+          {authError && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs leading-relaxed text-red-800"
+            >
+              <AlertTriangle
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-700"
+                aria-hidden="true"
+              />
+              <span>{authError}</span>
+            </div>
+          )}
         </form>
       </section>
 
