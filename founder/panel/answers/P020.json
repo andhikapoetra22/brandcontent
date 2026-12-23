@@ -1,0 +1,13 @@
+{
+  "id": "P020",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "trust",
+  "reason": "The problem is very real for me—I spend hours every week fixing off-tone captions and banned claims from junior writers—but a $6/month tool with only Google Sign-In feels like an unproven solo side project, not somewhere I can safely store company brand guidelines and unreleased campaign drafts. It also doesn't mention team seats, roles, or data privacy, so I wouldn't buy it right now.",
+  "objection": "I can't tell who is behind this, whether our proprietary guidelines and drafts are kept private and excluded from AI training, or whether the product will even still be around in six months after I get my team to adopt it.",
+  "would_change_my_mind": "Clear data-privacy guarantees (explicitly no training on our brand guidelines or drafts) backed by recognizable company case studies and basic team permissions showing it is a stable, business-ready product.",
+  "price_too_cheap": 8,
+  "price_cheap": 15,
+  "price_expensive": 35,
+  "price_too_expensive": 60
+}

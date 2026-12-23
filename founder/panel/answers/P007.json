@@ -1,0 +1,13 @@
+{
+  "id": "P007",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "At $6 a month the price isn't the problem, and I'd probably test the free plan on one brief, but I wouldn't upgrade. My team already lives in ChatGPT, Canva, and Google Docs, and getting junior writers to switch to another standalone workspace for captions and tone checks almost never sticks.",
+  "objection": "Will junior writers actually use a separate web workspace every day instead of just pasting into ChatGPT and dropping the copy into Google Docs or Notion like they already do?",
+  "would_change_my_mind": "A browser extension or direct integration inside Google Docs, Notion, and Canva that catches off-brand words and tone where my writers already work, instead of forcing them into another tab.",
+  "price_too_cheap": 2,
+  "price_cheap": 5,
+  "price_expensive": 12,
+  "price_too_expensive": 20
+}

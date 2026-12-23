@@ -1,0 +1,13 @@
+{
+  "id": "P018",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "At $6 a month it's priced like Canva Pro, which is reasonable for juggling multiple clients, but my workflow already lives in ChatGPT and Google Docs. Adding another standalone workspace means more copy-pasting back and forth, and I'd only poke at the free version rather than paying right away.",
+  "objection": "Even if I set up every client's Brand DNA and forbidden words, I don't think junior writers will consistently open a separate workspace instead of just pasting straight into ChatGPT.",
+  "would_change_my_mind": "A browser extension or Google Docs add-on that runs the tone and forbidden-word checks right where we already write, plus proof that the Indonesian copy actually sounds natural.",
+  "price_too_cheap": 2,
+  "price_cheap": 5,
+  "price_expensive": 12,
+  "price_too_expensive": 20
+}

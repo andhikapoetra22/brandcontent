@@ -1,0 +1,13 @@
+{
+  "id": "P004",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "trust",
+  "reason": "I manage one in-house brand and the Free plan already gives unlimited Copy Checker and Copy Calendar, so I see no reason to pay for Pro before knowing if it even gets our voice right. Most AI tools flatten Indonesian and bilingual social copy into stiff Bahasa Baku or generic hooks, and four tone sliders aren't enough to convince me this one is different.",
+  "objection": "Why pay $6/month for unlimited brands and AI drafts when I only handle one brand, Free already has unlimited Copy Checker and Copy Calendar, and I don't trust 1-click Auto-fix not to ruin our natural casual Indonesian tone?",
+  "would_change_my_mind": "Seeing real Indonesian and bilingual ID/EN draft examples where Auto-fix actually matches a brand's natural voice without slipping into stiff Bahasa Baku, after which hitting the 3-term and 3-forbidden-word free cap on our glossary would justify upgrading.",
+  "price_too_cheap": 2,
+  "price_cheap": 5,
+  "price_expensive": 12,
+  "price_too_expensive": 20
+}

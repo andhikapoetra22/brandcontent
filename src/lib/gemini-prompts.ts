@@ -17,6 +17,35 @@ export function describeVoiceDimensions(brand: BrandProfile): string {
   ].join("\n");
 }
 
+export function buildLanguageCraftDirective(
+  lang: CopyLanguage,
+  formality: number
+): string {
+  if (lang === "en") {
+    return [
+      "English Craft Rules:",
+      "- Write crisp, human, idiomatic modern English matching the formality score.",
+      '- Avoid generic AI clichés ("In today\'s fast-paced world", "game-changer", "elevate your", "dive deep", "unlock the power of").',
+      "- Use active voice, specific concrete details, and natural sentence rhythm.",
+    ].join("\n");
+  }
+
+  const registerGuide =
+    formality <= 2
+      ? 'Use polished professional Indonesian ("Anda" / "Kami"). Keep sentences crisp and active without bureaucratic jargon.'
+      : formality === 3
+        ? 'Use warm, modern conversational Indonesian ("Kamu" or the brand\'s preferred greeting + "Kami"). Natural everyday rhythm, never stiff Bahasa Baku.'
+        : 'Use relaxed, spoken everyday Indonesian ("kamu" / conversational phrasing). Sound like a smart Indonesian friend, never textbook Bahasa Baku or awkward machine translation.';
+
+  return [
+    "Natural Indonesian Copywriting Rules (Anti-Translationese):",
+    `- Register calibration: ${registerGuide}`,
+    '- NEVER use robotic AI Indonesian bridges or literal English calques: "Di era digital saat ini", "Di dunia yang serba cepat", "Kini hadir sebagai solusi", "Tak perlu khawatir lagi", "Siap menemani langkah Anda", "Tingkatkan permainan Anda", "Selami lebih dalam", "Lebih dari sekadar".',
+    "- Open directly with a concrete situation, tension, or action instead of generic setup lines.",
+    "- Keep Indonesian punctuation and spelling natural (PUEBI-clean without feeling rigid), and avoid unsubstantiated superlative claims (nomor 1, terampuh, 100% pasti) unless backed by a provided Key Message.",
+  ].join("\n");
+}
+
 export function describeUserPersona(brand: BrandProfile): string {
   const p = brand.userPersona;
   if (!p) return `Target Audience: ${brand.targetAudience}`;
@@ -46,6 +75,7 @@ export function buildBrandPillarsPrompt(
       : brand.primaryLanguage === "en"
       ? "Natural, crisp modern English"
       : "Bilingual: natural modern Indonesian with crisp English phrasing where appropriate";
+  const craftLang: CopyLanguage = brand.primaryLanguage === "en" ? "en" : "id";
 
   return `You are a senior Brand Voice Strategist.
 Generate ${safeCount} distinct, actionable Brand Voice Pillar${safeCount > 1 ? "s" : ""} for the following brand.
@@ -58,6 +88,8 @@ Primary Output Language: ${langLabel}
 
 NN/g Voice Dimension Scores (1-5):
 ${describeVoiceDimensions(brand)}
+
+${buildLanguageCraftDirective(craftLang, brand.voiceDimensions.formality)}
 
 Requirements:
 - Return exactly ${safeCount} pillar${safeCount > 1 ? "s" : ""} in the "pillars" array.
@@ -127,6 +159,9 @@ Language Directive: ${langInstruction}
 
 === NN/g VOICE DIMENSION CALIBRATION (1-5 SCALE) ===
 ${describeVoiceDimensions(brand)}
+
+=== LANGUAGE CRAFT & ANTI-AI-SLOP RULES ===
+${buildLanguageCraftDirective(resolvedLang, brand.voiceDimensions.formality)}
 
 === BRAND VOICE PILLARS (ON-BRAND VS OFF-BRAND) ===
 ${pillarsBlock}

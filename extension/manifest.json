@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "BrandRail | Brand Voice & Grammar Guardrail",
+  "version": "0.1.0",
+  "description": "Check grammar, brand tone, preferred terms, and forbidden words inside Google Docs, Notion, Canva, LinkedIn, and any web tab.",
+  "permissions": [
+    "storage",
+    "contextMenus",
+    "sidePanel",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://brandcontent-gray.vercel.app/*",
+    "http://localhost:3005/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Open BrandRail Checker"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

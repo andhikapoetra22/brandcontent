@@ -1,0 +1,13 @@
+{
+  "id": "P009",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "convenience",
+  "reason": "The $6 price is easy to justify, but I manage multiple client accounts and do not have the hours in a normal week to manually enter Brand DNA, tone sliders, glossaries, and forbidden word lists from scratch for each brand. I would probably glance at the free version and abandon it once I saw how much manual setup it takes.",
+  "objection": "Setting up Brand DNA, personas, glossaries, and forbidden lists by hand for every client takes too much upfront time, and there is no mention of importing our existing client decks or having junior writers run checks inside the workflow we already use.",
+  "would_change_my_mind": "Being able to upload a client's existing brand guideline PDF or past approved captions to auto-populate the Brand DNA, glossary, and forbidden list in a couple of minutes.",
+  "price_too_cheap": 3,
+  "price_cheap": 8,
+  "price_expensive": 20,
+  "price_too_expensive": 35
+}

@@ -1,0 +1,13 @@
+{
+  "id": "P012",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "need",
+  "reason": "I only manage one in-house brand and the Free tier already gives unlimited Copy Checker and Copy Calendar, so I have no real reason to pay for Pro before even testing it. Without clear team workflows or integration with our docs and content sheets, another standalone web app risks adding more copy-pasting instead of cutting back-and-forth.",
+  "objection": "The Free tier already gives unlimited Copy Checker and Copy Calendar, so why upgrade to Pro—and how do I know my junior writers won't ignore another separate web workspace the same way they ignore our Notion brand doc?",
+  "would_change_my_mind": "Shared team seats with a built-in review and approval flow, or an extension that checks brand voice directly inside Google Docs and Sheets so writers do not have to switch tabs.",
+  "price_too_cheap": 2,
+  "price_cheap": 5,
+  "price_expensive": 15,
+  "price_too_expensive": 25
+}

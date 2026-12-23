@@ -1,0 +1,222 @@
+[
+ {
+  "id": "P001",
+  "name": "Liam",
+  "age": 34,
+  "segment": "Social media agency (account lead, creative director, or copy lead managing multiple client brands)",
+  "income": 34000,
+  "behaviour": "Budget-conscious team buyer",
+  "behaviour_how": "Compares every SaaS subscription against Canva Pro (~$6/mo) and ChatGPT Plus (~$20/mo) and needs easy manager approval.",
+  "objection": "Is a cheap new solo SaaS reliable enough to hold our company or client brand guidelines?",
+  "habit": "you try free plans on a real brief before asking your manager or putting a card down"
+ },
+ {
+  "id": "P002",
+  "name": "Harper",
+  "age": 34,
+  "segment": "Social media agency (account lead, creative director, or copy lead managing multiple client brands)",
+  "income": 55000,
+  "behaviour": "Workflow consolidator",
+  "behaviour_how": "Only adopts a new tool if it actually reduces back-and-forth across docs, chat, and content sheets.",
+  "objection": "The Free tier already gives unlimited Copy Checker and Copy Calendar, so why upgrade to Pro?",
+  "habit": "you review or write 20 to 50 social posts, carousels, and short video scripts every week across Instagram, TikTok, and LinkedIn"
+ },
+ {
+  "id": "P003",
+  "name": "Aria",
+  "age": 23,
+  "segment": "Freelance social media manager / copywriter serving multiple company clients",
+  "income": 11000,
+  "behaviour": "Pragmatic early adopter",
+  "behaviour_how": "Tests free tiers on real drafts and pays quickly when a tool proves it saves weekly revision time.",
+  "objection": "We already pay for ChatGPT and Canva Pro, why add another subscription just for brand voice?",
+  "habit": "you handle copy in Indonesian, English, or both depending on the campaign or client"
+ },
+ {
+  "id": "P004",
+  "name": "Leah",
+  "age": 36,
+  "segment": "In-house company brand or marketing team (brand manager, content lead, social media specialist keeping brand voice on track)",
+  "income": 16000,
+  "behaviour": "Skeptical of AI tone",
+  "behaviour_how": "Distrusts AI tools that output stiff Bahasa Baku or generic social hooks that lose the brand's real personality.",
+  "objection": "The Free tier already gives unlimited Copy Checker and Copy Calendar, so why upgrade to Pro?",
+  "habit": "you review or write 20 to 50 social posts, carousels, and short video scripts every week across Instagram, TikTok, and LinkedIn"
+ },
+ {
+  "id": "P005",
+  "name": "Elena",
+  "age": 25,
+  "segment": "Freelance social media manager / copywriter serving multiple company clients",
+  "income": 8000,
+  "behaviour": "Brand-consistency guardian",
+  "behaviour_how": "Spends hours every week fixing off-tone captions, wrong terminology, and banned claims written by junior team members.",
+  "objection": "Will junior writers actually use a separate workspace instead of just pasting into ChatGPT?",
+  "habit": "you review or write 20 to 50 social posts, carousels, and short video scripts every week across Instagram, TikTok, and LinkedIn"
+ },
+ {
+  "id": "P006",
+  "name": "Kenji",
+  "age": 26,
+  "segment": "In-house company brand or marketing team (brand manager, content lead, social media specialist keeping brand voice on track)",
+  "income": 16000,
+  "behaviour": "ChatGPT & Canva loyalist",
+  "behaviour_how": "Already uses ChatGPT or Canva Pro and stores brand guidelines in Google Docs, PDFs, or Notion.",
+  "objection": "Is a cheap new solo SaaS reliable enough to hold our company or client brand guidelines?",
+  "habit": "you catch off-brand wording, wrong product terms, or risky claims right before content is scheduled to post"
+ },
+ {
+  "id": "P007",
+  "name": "Jonah",
+  "age": 25,
+  "segment": "In-house company brand or marketing team (brand manager, content lead, social media specialist keeping brand voice on track)",
+  "income": 13000,
+  "behaviour": "ChatGPT & Canva loyalist",
+  "behaviour_how": "Already uses ChatGPT or Canva Pro and stores brand guidelines in Google Docs, PDFs, or Notion.",
+  "objection": "Will junior writers actually use a separate workspace instead of just pasting into ChatGPT?",
+  "habit": "you try free plans on a real brief before asking your manager or putting a card down"
+ },
+ {
+  "id": "P008",
+  "name": "Farah",
+  "age": 29,
+  "segment": "In-house company brand or marketing team (brand manager, content lead, social media specialist keeping brand voice on track)",
+  "income": 13000,
+  "behaviour": "Budget-conscious team buyer",
+  "behaviour_how": "Compares every SaaS subscription against Canva Pro (~$6/mo) and ChatGPT Plus (~$20/mo) and needs easy manager approval.",
+  "objection": "Setting up Brand DNA, personas, glossaries, and forbidden lists manually takes too much upfront time",
+  "habit": "you have a PDF or Notion brand guideline doc that junior writers and new hires rarely read carefully"
+ },
+ {
+  "id": "P009",
+  "name": "Maeve",
+  "age": 24,
+  "segment": "Social media agency (account lead, creative director, or copy lead managing multiple client brands)",
+  "income": 21000,
+  "behaviour": "Brand-consistency guardian",
+  "behaviour_how": "Spends hours every week fixing off-tone captions, wrong terminology, and banned claims written by junior team members.",
+  "objection": "Setting up Brand DNA, personas, glossaries, and forbidden lists manually takes too much upfront time",
+  "habit": "you handle copy in Indonesian, English, or both depending on the campaign or client"
+ },
+ {
+  "id": "P010",
+  "name": "June",
+  "age": 42,
+  "segment": "Social media agency (account lead, creative director, or copy lead managing multiple client brands)",
+  "income": 40000,
+  "behaviour": "ChatGPT & Canva loyalist",
+  "behaviour_how": "Already uses ChatGPT or Canva Pro and stores brand guidelines in Google Docs, PDFs, or Notion.",
+  "objection": "Our team already manages content calendars and approvals in Google Sheets, Notion, or Planable",
+  "habit": "you try free plans on a real brief before asking your manager or putting a card down"
+ },
+ {
+  "id": "P011",
+  "name": "Beatriz",
+  "age": 24,
+  "segment": "In-house company brand or marketing team (brand manager, content lead, social media specialist keeping brand voice on track)",
+  "income": 21000,
+  "behaviour": "Skeptical of AI tone",
+  "behaviour_how": "Distrusts AI tools that output stiff Bahasa Baku or generic social hooks that lose the brand's real personality.",
+  "objection": "Will junior writers actually use a separate workspace instead of just pasting into ChatGPT?",
+  "habit": "you review or write 20 to 50 social posts, carousels, and short video scripts every week across Instagram, TikTok, and LinkedIn"
+ },
+ {
+  "id": "P012",
+  "name": "Keisha",
+  "age": 32,
+  "segment": "In-house company brand or marketing team (brand manager, content lead, social media specialist keeping brand voice on track)",
+  "income": 18000,
+  "behaviour": "Workflow consolidator",
+  "behaviour_how": "Only adopts a new tool if it actually reduces back-and-forth across docs, chat, and content sheets.",
+  "objection": "The Free tier already gives unlimited Copy Checker and Copy Calendar, so why upgrade to Pro?",
+  "habit": "you have a PDF or Notion brand guideline doc that junior writers and new hires rarely read carefully"
+ },
+ {
+  "id": "P013",
+  "name": "Zara",
+  "age": 24,
+  "segment": "Social media agency (account lead, creative director, or copy lead managing multiple client brands)",
+  "income": 28000,
+  "behaviour": "ChatGPT & Canva loyalist",
+  "behaviour_how": "Already uses ChatGPT or Canva Pro and stores brand guidelines in Google Docs, PDFs, or Notion.",
+  "objection": "Is a cheap new solo SaaS reliable enough to hold our company or client brand guidelines?",
+  "habit": "you try free plans on a real brief before asking your manager or putting a card down"
+ },
+ {
+  "id": "P014",
+  "name": "Selin",
+  "age": 36,
+  "segment": "In-house company brand or marketing team (brand manager, content lead, social media specialist keeping brand voice on track)",
+  "income": 20000,
+  "behaviour": "Pragmatic early adopter",
+  "behaviour_how": "Tests free tiers on real drafts and pays quickly when a tool proves it saves weekly revision time.",
+  "objection": "Setting up Brand DNA, personas, glossaries, and forbidden lists manually takes too much upfront time",
+  "habit": "you have a PDF or Notion brand guideline doc that junior writers and new hires rarely read carefully"
+ },
+ {
+  "id": "P015",
+  "name": "Cole",
+  "age": 38,
+  "segment": "Social media agency (account lead, creative director, or copy lead managing multiple client brands)",
+  "income": 49000,
+  "behaviour": "Brand-consistency guardian",
+  "behaviour_how": "Spends hours every week fixing off-tone captions, wrong terminology, and banned claims written by junior team members.",
+  "objection": "AI tools still write stiff, generic Bahasa Indonesia or drift off-brand on longer scripts",
+  "habit": "you have a PDF or Notion brand guideline doc that junior writers and new hires rarely read carefully"
+ },
+ {
+  "id": "P016",
+  "name": "Yusuf",
+  "age": 40,
+  "segment": "Social media agency (account lead, creative director, or copy lead managing multiple client brands)",
+  "income": 24000,
+  "behaviour": "ChatGPT & Canva loyalist",
+  "behaviour_how": "Already uses ChatGPT or Canva Pro and stores brand guidelines in Google Docs, PDFs, or Notion.",
+  "objection": "We already pay for ChatGPT and Canva Pro, why add another subscription just for brand voice?",
+  "habit": "you handle copy in Indonesian, English, or both depending on the campaign or client"
+ },
+ {
+  "id": "P017",
+  "name": "Anya",
+  "age": 33,
+  "segment": "Social media agency (account lead, creative director, or copy lead managing multiple client brands)",
+  "income": 57000,
+  "behaviour": "Workflow consolidator",
+  "behaviour_how": "Only adopts a new tool if it actually reduces back-and-forth across docs, chat, and content sheets.",
+  "objection": "We already pay for ChatGPT and Canva Pro, why add another subscription just for brand voice?",
+  "habit": "you have a PDF or Notion brand guideline doc that junior writers and new hires rarely read carefully"
+ },
+ {
+  "id": "P018",
+  "name": "Talia",
+  "age": 36,
+  "segment": "Freelance social media manager / copywriter serving multiple company clients",
+  "income": 13000,
+  "behaviour": "Budget-conscious team buyer",
+  "behaviour_how": "Compares every SaaS subscription against Canva Pro (~$6/mo) and ChatGPT Plus (~$20/mo) and needs easy manager approval.",
+  "objection": "Will junior writers actually use a separate workspace instead of just pasting into ChatGPT?",
+  "habit": "you review or write 20 to 50 social posts, carousels, and short video scripts every week across Instagram, TikTok, and LinkedIn"
+ },
+ {
+  "id": "P019",
+  "name": "Freya",
+  "age": 38,
+  "segment": "Social media agency (account lead, creative director, or copy lead managing multiple client brands)",
+  "income": 36000,
+  "behaviour": "Budget-conscious team buyer",
+  "behaviour_how": "Compares every SaaS subscription against Canva Pro (~$6/mo) and ChatGPT Plus (~$20/mo) and needs easy manager approval.",
+  "objection": "Will junior writers actually use a separate workspace instead of just pasting into ChatGPT?",
+  "habit": "you have a PDF or Notion brand guideline doc that junior writers and new hires rarely read carefully"
+ },
+ {
+  "id": "P020",
+  "name": "Grace",
+  "age": 33,
+  "segment": "In-house company brand or marketing team (brand manager, content lead, social media specialist keeping brand voice on track)",
+  "income": 34000,
+  "behaviour": "Brand-consistency guardian",
+  "behaviour_how": "Spends hours every week fixing off-tone captions, wrong terminology, and banned claims written by junior team members.",
+  "objection": "Is a cheap new solo SaaS reliable enough to hold our company or client brand guidelines?",
+  "habit": "you have a PDF or Notion brand guideline doc that junior writers and new hires rarely read carefully"
+ }
+]

@@ -1,0 +1,13 @@
+{
+  "id": "P005",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "The $6/month price is fair, but my clients and junior writers already work in Google Docs, Sheets, and ChatGPT. I don't want to pay for another standalone workspace when I'd end up copy-pasting 30 drafts a week into it myself.",
+  "objection": "Junior writers won't actually switch to a separate web app instead of pasting into ChatGPT, and there's no mention of team collaboration or integrations with the tools we already use—plus I'm not sure 4 tone sliders will sound natural in bilingual Indonesian/English copy.",
+  "would_change_my_mind": "A Google Docs/Sheets or browser extension with easy team access so client brand rules and banned-word checks run right where junior writers already draft.",
+  "price_too_cheap": 2,
+  "price_cheap": 5,
+  "price_expensive": 12,
+  "price_too_expensive": 20
+}

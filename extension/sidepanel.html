@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BrandRail Checker</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand-lockup">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-title">BrandRail</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="sync-btn" type="button" class="btn-ghost" title="Sync brands from BrandRail">
+          Sync
+        </button>
+        <button id="settings-toggle" type="button" class="btn-ghost">
+          Connect
+        </button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Connection Settings Drawer -->
+      <section id="settings-panel" class="card hidden">
+        <div class="section-head">
+          <h2>Connect your BrandRail account</h2>
+          <p class="hint">
+            Open BrandRail -> Profile -> Copy Extension Sync Token, then paste it below to sync all your brands, glossary terms, and forbidden words.
+          </p>
+        </div>
+
+        <label class="field-label" for="api-base-input">BrandRail URL</label>
+        <input
+          id="api-base-input"
+          type="url"
+          class="input"
+          placeholder="https://brandcontent-gray.vercel.app"
+        />
+
+        <label class="field-label" for="sync-token-input">Sync Token (from BrandRail Profile)</label>
+        <input
+          id="sync-token-input"
+          type="password"
+          class="input"
+          placeholder="Paste your sync token..."
+        />
+
+        <div class="row-actions">
+          <button id="save-connect-btn" type="button" class="btn-primary">
+            Save &amp; Sync Brands
+          </button>
+          <a
+            id="open-profile-link"
+            href="https://brandcontent-gray.vercel.app/profile"
+            target="_blank"
+            rel="noreferrer"
+            class="btn-secondary"
+          >
+            Open Profile
+          </a>
+        </div>
+        <p id="connect-status" class="status-line"></p>
+      </section>
+
+      <!-- Active Brand Bar -->
+      <section class="card">
+        <div class="brand-bar">
+          <div class="brand-select-wrap">
+            <label class="field-label" for="brand-select">Active Brand</label>
+            <select id="brand-select" class="input"></select>
+          </div>
+          <div class="lang-select-wrap">
+            <label class="field-label" for="copy-lang-select">Language</label>
+            <select id="copy-lang-select" class="input">
+              <option value="id">Indonesian</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+        </div>
+        <div id="brand-meta" class="meta-line">
+          Connect BrandRail to sync your Brand DNA &amp; rules.
+        </div>
+      </section>
+
+      <!-- Draft Input + Instant 0ms Guardrail Scan -->
+      <section class="card">
+        <div class="row-between">
+          <label class="field-label" for="draft-input">
+            Selected or pasted draft
+          </label>
+          <span id="context-badge" class="pill-muted hidden"></span>
+        </div>
+        <textarea
+          id="draft-input"
+          rows="6"
+          class="textarea"
+          placeholder="Highlight text in Google Docs, Notion, Canva, or LinkedIn and click 'BrandRail check', or paste draft copy here..."
+        ></textarea>
+
+        <div id="guardrail-box" class="guardrail-box hidden"></div>
+
+        <div class="row-actions">
+          <button id="check-btn" type="button" class="btn-primary flex-1">
+            Check grammar &amp; Brand DNA
+          </button>
+          <button id="autofix-btn" type="button" class="btn-secondary hidden">
+            Auto-fix rules
+          </button>
+        </div>
+      </section>
+
+      <!-- AI Audit & On-Brand Rewrite Output -->
+      <section id="result-card" class="card hidden">
+        <div class="row-between">
+          <div>
+            <div class="field-label">Brand DNA &amp; grammar score</div>
+            <div id="score-line" class="score-value">-- / 100</div>
+          </div>
+          <span id="verdict-badge" class="pill-ok">Aligned</span>
+        </div>
+
+        <p id="summary-text" class="summary-text"></p>
+
+        <div id="issues-block" class="issues-block hidden">
+          <div class="field-label">Grammar &amp; tone notes</div>
+          <ul id="issues-list" class="issues-list"></ul>
+        </div>
+
+        <div class="rewrite-box">
+          <div class="row-between">
+            <span class="rewrite-title">On-brand rewrite</span>
+            <button id="copy-rewrite-btn" type="button" class="btn-ghost-sm">
+              Copy rewrite
+            </button>
+          </div>
+          <p id="rewrite-text" class="rewrite-text"></p>
+        </div>
+      </section>
+
+      <p id="error-banner" class="error-banner hidden"></p>
+    </main>
+
+    <script src="sidepanel.js"></script>
+  </body>
+</html>

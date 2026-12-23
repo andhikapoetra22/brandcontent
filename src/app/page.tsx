@@ -14,6 +14,7 @@ import {
   FileText,
   Film,
   Layers,
+  Loader2,
   MessageSquareText,
   PenLine,
   ShieldAlert,
@@ -28,18 +29,27 @@ type ShowcaseTab = "video" | "carousel" | "caption" | "calendar";
 
 export default function LandingPage() {
   const router = useRouter();
-  const { uiLanguage, setUiLanguage, t, authSession } = useBrandRail();
+  const { uiLanguage, setUiLanguage, t, authSession, validateSession } =
+    useBrandRail();
 
   const [heroMode, setHeroMode] = useState<HeroDemoMode>("after");
   const [activeStep, setActiveStep] = useState<number>(0);
   const [showcaseTab, setShowcaseTab] = useState<ShowcaseTab>("video");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [checkingAuth, setCheckingAuth] = useState(false);
 
   const isId = uiLanguage === "id";
-  const workspaceHref = "/overview";
+  const primaryCtaLabel = authSession ? t.landing.openWorkspace : t.landing.signIn;
 
-  const handleGoToLogin = () => {
-    router.push("/login");
+  const handleEnterWorkspace = async () => {
+    if (checkingAuth) return;
+    setCheckingAuth(true);
+    try {
+      const isValid = await validateSession();
+      router.push(isValid ? "/overview" : "/login");
+    } finally {
+      setCheckingAuth(false);
+    }
   };
 
   const sliderPreviewItems = isId
@@ -386,21 +396,17 @@ export default function LandingPage() {
               </button>
             </div>
 
-            {authSession ? (
-              <Link
-                href={workspaceHref}
-                className="inline-flex h-9 items-center rounded-lg bg-rail px-4 text-[13px] font-semibold text-white transition hover:bg-rail-hover"
-              >
-                {t.landing.openWorkspace}
-              </Link>
-            ) : (
-              <Link
-                href="/login"
-                className="inline-flex h-9 items-center rounded-lg bg-rail px-4 text-[13px] font-semibold text-white transition hover:bg-rail-hover"
-              >
-                {t.landing.signIn}
-              </Link>
-            )}
+            <button
+              type="button"
+              disabled={checkingAuth}
+              onClick={() => void handleEnterWorkspace()}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-rail px-4 text-[13px] font-semibold text-white transition hover:bg-rail-hover disabled:opacity-60"
+            >
+              {checkingAuth && (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              )}
+              {primaryCtaLabel}
+            </button>
           </div>
         </div>
       </header>
@@ -432,13 +438,20 @@ export default function LandingPage() {
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Link
-                href="/login"
-                className="inline-flex h-12 items-center gap-2 rounded-full bg-gradient-to-r from-[#0F5A5E] to-[#0E7490] px-7 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(15,90,94,0.24)] transition hover:brightness-110"
+              <button
+                type="button"
+                disabled={checkingAuth}
+                onClick={() => void handleEnterWorkspace()}
+                className="inline-flex h-12 items-center gap-2 rounded-full bg-gradient-to-r from-[#0F5A5E] to-[#0E7490] px-7 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(15,90,94,0.24)] transition hover:brightness-110 disabled:opacity-60"
               >
-                {t.landing.signIn}
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
+                {checkingAuth ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : null}
+                {primaryCtaLabel}
+                {!checkingAuth && (
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
               <a
                 href="#features"
                 className="inline-flex h-12 items-center rounded-full border border-slate-200 bg-white px-6 text-sm font-semibold text-slate-800 transition hover:border-slate-300 hover:bg-slate-50"
@@ -1071,10 +1084,11 @@ export default function LandingPage() {
                   <div className="mt-6 flex justify-end">
                     <button
                       type="button"
-                      onClick={handleGoToLogin}
-                      className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-5 text-xs font-semibold text-slate-900 transition hover:bg-teal-50"
+                      disabled={checkingAuth}
+                      onClick={() => void handleEnterWorkspace()}
+                      className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-5 text-xs font-semibold text-slate-900 transition hover:bg-teal-50 disabled:opacity-60"
                     >
-                      {t.landing.signIn}
+                      {primaryCtaLabel}
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
@@ -1434,10 +1448,11 @@ export default function LandingPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={handleGoToLogin}
-                  className="mt-8 inline-flex h-11 w-full items-center justify-center rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-900 transition hover:bg-slate-50"
+                  disabled={checkingAuth}
+                  onClick={() => void handleEnterWorkspace()}
+                  className="mt-8 inline-flex h-11 w-full items-center justify-center rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-900 transition hover:bg-slate-50 disabled:opacity-60"
                 >
-                  {t.landing.signIn}
+                  {primaryCtaLabel}
                 </button>
               </div>
 
@@ -1472,11 +1487,12 @@ export default function LandingPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={handleGoToLogin}
-                  className="mt-8 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-slate-950 transition hover:bg-teal-50"
+                  disabled={checkingAuth}
+                  onClick={() => void handleEnterWorkspace()}
+                  className="mt-8 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-slate-950 transition hover:bg-teal-50 disabled:opacity-60"
                 >
                   <PenLine className="h-4 w-4" aria-hidden="true" />
-                  {t.landing.proCta}
+                  {authSession ? t.landing.openWorkspace : t.landing.proCta}
                 </button>
               </div>
             </div>
@@ -1538,13 +1554,15 @@ export default function LandingPage() {
                 {t.landing.heroFootnote}
               </p>
             </div>
-            <Link
-              href="/login"
-              className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-white px-7 text-sm font-semibold text-slate-950 shadow-md transition hover:bg-teal-50"
+            <button
+              type="button"
+              disabled={checkingAuth}
+              onClick={() => void handleEnterWorkspace()}
+              className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-white px-7 text-sm font-semibold text-slate-950 shadow-md transition hover:bg-teal-50 disabled:opacity-60"
             >
-              {t.landing.signIn}
+              {primaryCtaLabel}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+            </button>
           </div>
         </section>
       </main>
@@ -1567,9 +1585,13 @@ export default function LandingPage() {
             <a href="#pricing" className="hover:text-white">
               {t.landing.navPricing}
             </a>
-            <Link href="/login" className="hover:text-white">
-              {t.landing.signIn}
-            </Link>
+            <button
+              type="button"
+              onClick={() => void handleEnterWorkspace()}
+              className="hover:text-white"
+            >
+              {primaryCtaLabel}
+            </button>
           </div>
         </div>
       </footer>

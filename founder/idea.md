@@ -1,0 +1,7 @@
+# BrandRail
+
+- What it is: A web-based micro-SaaS workspace for defining Brand DNA (NN/g voice dimensions, brand archetype, user persona, voice pillars), enforcing terminology and forbidden-word guardrails, auditing copy alignment, generating platform-specific copy (video scripts, carousels, single posts, captions), and managing drafts in a copy calendar.
+- Who it is for: Marketing agencies, freelance copywriters/social media managers, and brand/UMKM teams writing content in Indonesian, English, or both.
+- What it sells, at what price: Freemium SaaS. Guest trial (Overview, Brand DNA, max 2 Content Studio generations); Free Google account (1 brand, 1 voice pillar, 3 terminology pairs, 1 key message, 3 forbidden words, 5 Content Studio generations/month, unlimited Copy Checker and Copy Calendar); Pro Monthly listed at Rp 299,000/month ($19/month) and an Agency Lifetime tier (price not yet finalized).
+- Where and how: Online web app deployed on Vercel (`https://brandcontent-gray.vercel.app`) with Supabase Google OAuth + Postgres cloud sync and Gemini API (`gemini-3.6-flash`). Acquisition and distribution channels have not yet been launched or validated.
+- Budget and constraints: Solo founder based in Indonesia (UTC+7). Built on free-tier infrastructure so far (Vercel Hobby, Supabase Free, Google AI Studio free tier). Paid payment gateway is not yet connected; no marketing budget or customer acquisition channel has been committed yet.

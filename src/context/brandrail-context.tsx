@@ -9,6 +9,7 @@ import React, {
   useState,
 } from "react";
 import { User as SupabaseUser } from "@supabase/supabase-js";
+import type { ImportedBrandGuidelines } from "@/app/api/gemini/import-guidelines/route";
 import { DICTIONARIES, UiDictionary, UiLanguage } from "@/lib/i18n";
 import { getBrandRailRepository } from "@/lib/repository";
 import { PersistenceMode } from "@/lib/repository/types";
@@ -33,6 +34,44 @@ import {
 const API_KEY_STORAGE_KEY = "brandrail:gemini_api_key";
 const UI_LANG_STORAGE_KEY = "brandrail:ui_language";
 const AUTH_SESSION_STORAGE_KEY = "brandrail:auth_session:v2";
+const WORKSPACE_STORAGE_KEY = "brandrail:workspace:v2";
+const LAST_ACTIVE_STORAGE_KEY = "brandrail:last_active_at";
+const SESSION_EXPIRED_STORAGE_KEY = "brandrail:session_expired";
+
+export const GOOGLE_IDLE_TIMEOUT_MS = 24 * 60 * 60 * 1000; // 24 hours
+export const GUEST_IDLE_TIMEOUT_MS = 2 * 60 * 60 * 1000; // 2 hours
+const ACTIVITY_WRITE_THROTTLE_MS = 30 * 1000; // 30 seconds
+const IDLE_CHECK_INTERVAL_MS = 60 * 1000; // 1 minute
+
+function getIdleTimeoutMs(mode: "guest" | "google"): number {
+  return mode === "google" ? GOOGLE_IDLE_TIMEOUT_MS : GUEST_IDLE_TIMEOUT_MS;
+}
+
+function readLastActiveAt(): number | null {
+  if (typeof window === "undefined") return null;
+  const raw = window.localStorage.getItem(LAST_ACTIVE_STORAGE_KEY);
+  if (!raw) return null;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
+function isSessionIdleExpired(mode: "guest" | "google"): boolean {
+  const lastActive = readLastActiveAt();
+  if (lastActive === null) return false;
+  return Date.now() - lastActive > getIdleTimeoutMs(mode);
+}
+
+let lastActivityWriteMs = 0;
+
+function touchLastActive(force = false): void {
+  if (typeof window === "undefined") return;
+  const now = Date.now();
+  if (!force && now - lastActivityWriteMs < ACTIVITY_WRITE_THROTTLE_MS) {
+    return;
+  }
+  lastActivityWriteMs = now;
+  window.localStorage.setItem(LAST_ACTIVE_STORAGE_KEY, String(now));
+}
 
 export interface AuthSession {
   mode: "guest" | "google";
@@ -104,6 +143,9 @@ interface BrandRailContextValue {
   isGoogleAuthConfigured: boolean;
   authError: string | null;
   clearAuthError: () => void;
+  sessionExpiredNotice: boolean;
+  clearSessionExpiredNotice: () => void;
+  validateSession: () => Promise<boolean>;
   loginAsGuest: () => void;
   loginWithGoogle: () => Promise<{ ok: boolean; error?: string }>;
   updateAccountName: (name: string) => void;
@@ -134,6 +176,15 @@ interface BrandRailContextValue {
   }) => boolean;
   updateActiveBrand: (
     patch: Partial<Omit<BrandProfile, "id" | "createdAt">>
+  ) => void;
+  applyImportedGuidelines: (
+    imported: ImportedBrandGuidelines,
+    options?: {
+      includeIdentity?: boolean;
+      includePersona?: boolean;
+      includePillars?: boolean;
+      includeGlossary?: boolean;
+    }
   ) => void;
   addGlossaryTerm: (input: {
     preferredTerm: string;
@@ -195,6 +246,7 @@ export function BrandRailProvider({
   const [uiLanguage, setUiLanguageState] = useState<UiLanguage>("id");
   const [authSession, setAuthSession] = useState<AuthSession | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [sessionExpiredNotice, setSessionExpiredNotice] = useState(false);
   const isGoogleAuthConfigured = isSupabaseConfigured();
 
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
@@ -202,14 +254,28 @@ export function BrandRailProvider({
   const [newBrandModalOpen, setNewBrandModalOpen] = useState(false);
   const [apiKeyModalOpen, setApiKeyModalOpen] = useState(false);
 
+  const expireInactiveSession = useCallback(() => {
+    setAuthSession(null);
+    setSessionExpiredNotice(true);
+    setState(INITIAL_WORKSPACE_STATE);
+    if (typeof window !== "undefined") {
+      window.localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+      window.localStorage.removeItem(LAST_ACTIVE_STORAGE_KEY);
+      window.localStorage.removeItem(WORKSPACE_STORAGE_KEY);
+      window.sessionStorage.setItem(SESSION_EXPIRED_STORAGE_KEY, "inactivity");
+      const supabase = getSupabaseBrowserClient();
+      if (supabase) {
+        void supabase.auth.signOut();
+      }
+    }
+  }, []);
+
   useEffect(() => {
     let active = true;
     const supabase = getSupabaseBrowserClient();
 
     const init = async () => {
-      const loaded = await repository.loadState();
-      if (!active) return;
-      setState(loaded);
+      let hasActiveSession = false;
 
       if (typeof window !== "undefined") {
         const savedKey =
@@ -219,6 +285,13 @@ export function BrandRailProvider({
         const savedLang = window.localStorage.getItem(UI_LANG_STORAGE_KEY);
         if (savedLang === "id" || savedLang === "en") {
           setUiLanguageState(savedLang);
+        }
+
+        if (
+          window.sessionStorage.getItem(SESSION_EXPIRED_STORAGE_KEY) ===
+          "inactivity"
+        ) {
+          setSessionExpiredNotice(true);
         }
 
         let localSession: AuthSession | null = null;
@@ -239,30 +312,62 @@ export function BrandRailProvider({
 
         if (supabase) {
           try {
-            const { data } = await supabase.auth.getSession();
-            const user = data.session?.user;
+            const { data, error } = await supabase.auth.getUser();
+            const user = !error ? data.user : null;
             if (active && user) {
-              const googleSession = mapSupabaseUserToSession(user);
-              setAuthSession(googleSession);
-              window.localStorage.setItem(
-                AUTH_SESSION_STORAGE_KEY,
-                JSON.stringify(googleSession)
-              );
+              if (isSessionIdleExpired("google")) {
+                expireInactiveSession();
+              } else {
+                const googleSession = mapSupabaseUserToSession(user);
+                setAuthSession(googleSession);
+                window.localStorage.setItem(
+                  AUTH_SESSION_STORAGE_KEY,
+                  JSON.stringify(googleSession)
+                );
+                touchLastActive(true);
+                hasActiveSession = true;
+              }
             } else if (active && localSession?.mode === "guest") {
-              setAuthSession(localSession);
+              if (isSessionIdleExpired("guest")) {
+                expireInactiveSession();
+              } else {
+                setAuthSession(localSession);
+                touchLastActive(true);
+                hasActiveSession = true;
+              }
             } else if (active && localSession?.mode === "google") {
               // Supabase session expired or signed out elsewhere
               window.localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+              window.localStorage.removeItem(LAST_ACTIVE_STORAGE_KEY);
+              window.localStorage.removeItem(WORKSPACE_STORAGE_KEY);
               setAuthSession(null);
             }
           } catch {
             if (active && localSession?.mode === "guest") {
-              setAuthSession(localSession);
+              if (isSessionIdleExpired("guest")) {
+                expireInactiveSession();
+              } else {
+                setAuthSession(localSession);
+                touchLastActive(true);
+                hasActiveSession = true;
+              }
             }
           }
         } else if (active && localSession?.mode === "guest") {
-          setAuthSession(localSession);
+          if (isSessionIdleExpired("guest")) {
+            expireInactiveSession();
+          } else {
+            setAuthSession(localSession);
+            touchLastActive(true);
+            hasActiveSession = true;
+          }
         }
+      }
+
+      if (hasActiveSession) {
+        const loaded = await repository.loadState();
+        if (!active) return;
+        setState(loaded);
       }
 
       if (active) setIsHydrated(true);
@@ -274,15 +379,27 @@ export function BrandRailProvider({
       ? supabase.auth.onAuthStateChange((event, session) => {
           if (!active) return;
           if (session?.user) {
+            if (event === "INITIAL_SESSION" && isSessionIdleExpired("google")) {
+              expireInactiveSession();
+              return;
+            }
             const googleSession = mapSupabaseUserToSession(session.user);
             setAuthSession(googleSession);
             setAuthError(null);
+            setSessionExpiredNotice(false);
             setUpgradeModalOpen(false);
             if (typeof window !== "undefined") {
+              window.sessionStorage.removeItem(SESSION_EXPIRED_STORAGE_KEY);
               window.localStorage.setItem(
                 AUTH_SESSION_STORAGE_KEY,
                 JSON.stringify(googleSession)
               );
+              touchLastActive(true);
+            }
+            if (event === "SIGNED_IN") {
+              void repository.loadState().then((loaded) => {
+                if (active) setState(loaded);
+              });
             }
           } else if (event === "SIGNED_OUT") {
             setAuthSession((prev) => (prev?.mode === "guest" ? prev : null));
@@ -292,6 +409,9 @@ export function BrandRailProvider({
               );
               if (saved && saved.includes('"google"')) {
                 window.localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+                window.localStorage.removeItem(LAST_ACTIVE_STORAGE_KEY);
+                window.localStorage.removeItem(WORKSPACE_STORAGE_KEY);
+                setState(INITIAL_WORKSPACE_STATE);
               }
             }
           }
@@ -313,7 +433,62 @@ export function BrandRailProvider({
       active = false;
       authSubscription?.data.subscription.unsubscribe();
     };
-  }, [repository]);
+  }, [repository, expireInactiveSession]);
+
+  // Track user activity and auto sign-out after inactivity window
+  useEffect(() => {
+    if (!authSession || typeof window === "undefined") return;
+
+    const currentMode = authSession.mode;
+    touchLastActive(false);
+
+    const checkAndTouch = () => {
+      if (isSessionIdleExpired(currentMode)) {
+        expireInactiveSession();
+        return;
+      }
+      touchLastActive(false);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        checkAndTouch();
+      }
+    };
+
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === AUTH_SESSION_STORAGE_KEY && !e.newValue) {
+        setAuthSession(null);
+      }
+    };
+
+    const intervalId = window.setInterval(() => {
+      if (isSessionIdleExpired(currentMode)) {
+        expireInactiveSession();
+      }
+    }, IDLE_CHECK_INTERVAL_MS);
+
+    const events: Array<keyof WindowEventMap> = [
+      "pointerdown",
+      "keydown",
+      "scroll",
+      "touchstart",
+    ];
+    for (const ev of events) {
+      window.addEventListener(ev, checkAndTouch, { passive: true });
+    }
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("storage", handleStorage);
+
+    return () => {
+      window.clearInterval(intervalId);
+      for (const ev of events) {
+        window.removeEventListener(ev, checkAndTouch);
+      }
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, [authSession, expireInactiveSession]);
 
   const commitState = useCallback(
     (updater: (prev: WorkspaceState) => WorkspaceState) => {
@@ -340,15 +515,82 @@ export function BrandRailProvider({
     setAuthError(null);
   }, []);
 
+  const clearSessionExpiredNotice = useCallback(() => {
+    setSessionExpiredNotice(false);
+    if (typeof window !== "undefined") {
+      window.sessionStorage.removeItem(SESSION_EXPIRED_STORAGE_KEY);
+    }
+  }, []);
+
+  const validateSession = useCallback(async (): Promise<boolean> => {
+    if (typeof window === "undefined") {
+      return false;
+    }
+
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      try {
+        const { data, error } = await supabase.auth.getUser();
+        if (!error && data.user) {
+          if (isSessionIdleExpired("google")) {
+            expireInactiveSession();
+            return false;
+          }
+          const googleSession = mapSupabaseUserToSession(data.user);
+          setAuthSession(googleSession);
+          window.localStorage.setItem(
+            AUTH_SESSION_STORAGE_KEY,
+            JSON.stringify(googleSession)
+          );
+          touchLastActive(true);
+          return true;
+        }
+      } catch {
+        // Fall through to check local guest session
+      }
+    }
+
+    // Check active guest session if no verified Supabase Google user exists
+    const savedAuth = window.localStorage.getItem(AUTH_SESSION_STORAGE_KEY);
+    if (savedAuth) {
+      try {
+        const parsed = JSON.parse(savedAuth) as AuthSession;
+        if (parsed?.mode === "guest") {
+          if (isSessionIdleExpired("guest")) {
+            expireInactiveSession();
+            return false;
+          }
+          setAuthSession(parsed);
+          touchLastActive(true);
+          return true;
+        }
+        if (parsed?.mode === "google") {
+          // Stale or revoked Google session
+          window.localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+          window.localStorage.removeItem(LAST_ACTIVE_STORAGE_KEY);
+        }
+      } catch {
+        window.localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+        window.localStorage.removeItem(LAST_ACTIVE_STORAGE_KEY);
+      }
+    }
+
+    setAuthSession(null);
+    return false;
+  }, [expireInactiveSession]);
+
   const loginAsGuest = useCallback(() => {
     const session: AuthSession = { mode: "guest", name: "Guest" };
     setAuthError(null);
+    setSessionExpiredNotice(false);
     setAuthSession(session);
     if (typeof window !== "undefined") {
+      window.sessionStorage.removeItem(SESSION_EXPIRED_STORAGE_KEY);
       window.localStorage.setItem(
         AUTH_SESSION_STORAGE_KEY,
         JSON.stringify(session)
       );
+      touchLastActive(true);
     }
   }, []);
 
@@ -419,6 +661,15 @@ export function BrandRailProvider({
           void supabase.auth.updateUser({
             data: { full_name: trimmed },
           });
+          if (prev.userId) {
+            void supabase
+              .from("user_profiles")
+              .update({
+                full_name: trimmed,
+                updated_at: new Date().toISOString(),
+              })
+              .eq("user_id", prev.userId);
+          }
         }
       }
       return next;
@@ -427,9 +678,14 @@ export function BrandRailProvider({
 
   const logout = useCallback(() => {
     setAuthError(null);
+    setSessionExpiredNotice(false);
     setAuthSession(null);
+    setState(INITIAL_WORKSPACE_STATE);
     if (typeof window !== "undefined") {
+      window.sessionStorage.removeItem(SESSION_EXPIRED_STORAGE_KEY);
       window.localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+      window.localStorage.removeItem(LAST_ACTIVE_STORAGE_KEY);
+      window.localStorage.removeItem(WORKSPACE_STORAGE_KEY);
       const supabase = getSupabaseBrowserClient();
       if (supabase) {
         void supabase.auth.signOut();
@@ -840,6 +1096,163 @@ export function BrandRailProvider({
     [commitState]
   );
 
+  const applyImportedGuidelines = useCallback(
+    (
+      imported: ImportedBrandGuidelines,
+      options?: {
+        includeIdentity?: boolean;
+        includePersona?: boolean;
+        includePillars?: boolean;
+        includeGlossary?: boolean;
+      }
+    ) => {
+      const includeIdentity = options?.includeIdentity ?? true;
+      const includePersona = options?.includePersona ?? true;
+      const includePillars = options?.includePillars ?? true;
+      const includeGlossary = options?.includeGlossary ?? !isGuest;
+
+      commitState((prev) => {
+        const now = new Date().toISOString();
+        const ts = Date.now();
+        const brandId = prev.activeBrandId;
+        const proActive = prev.plan === "pro" && !isGuest;
+
+        const maxPillars = proActive
+          ? imported.voicePillars.length
+          : FREE_TIER_LIMITS.maxVoicePillars;
+
+        const nextBrands = prev.brands.map((brand) => {
+          if (brand.id !== brandId) return brand;
+          return {
+            ...brand,
+            ...(includeIdentity
+              ? {
+                  name: imported.name.trim() || brand.name,
+                  description: imported.description.trim() || brand.description,
+                  targetAudience:
+                    imported.targetAudience.trim() || brand.targetAudience,
+                  primaryLanguage: imported.primaryLanguage,
+                  archetypeId: imported.archetypeId,
+                  voiceDimensions: imported.voiceDimensions,
+                }
+              : {}),
+            ...(includePersona
+              ? {
+                  userPersona: imported.userPersona,
+                }
+              : {}),
+            ...(includePillars && imported.voicePillars.length > 0
+              ? {
+                  voicePillars: imported.voicePillars
+                    .slice(0, maxPillars)
+                    .map((p, idx) => ({
+                      id: `pillar-imp-${ts}-${idx + 1}`,
+                      title: p.title,
+                      description: p.description,
+                      onBrandExample: p.onBrandExample,
+                      offBrandExample: p.offBrandExample,
+                    })),
+                }
+              : {}),
+            updatedAt: now,
+          };
+        });
+
+        let nextGlossary = prev.glossaryTerms;
+        let nextMessages = prev.keyMessages;
+        let nextForbidden = prev.forbiddenWords;
+
+        if (includeGlossary && !isGuest) {
+          const existingBrandTerms = prev.glossaryTerms.filter(
+            (g) => g.brandId === brandId
+          );
+          const existingTermKeys = new Set(
+            existingBrandTerms.map((g) => g.avoidedTerm.toLowerCase())
+          );
+          const termQuota = proActive
+            ? 20
+            : Math.max(
+                0,
+                FREE_TIER_LIMITS.maxTerminology - existingBrandTerms.length
+              );
+          const addedTerms: GlossaryTerm[] = imported.glossaryTerms
+            .filter((g) => !existingTermKeys.has(g.avoidedTerm.toLowerCase()))
+            .slice(0, termQuota)
+            .map((g, idx) => ({
+              id: `gloss-imp-${ts}-${idx + 1}`,
+              brandId,
+              preferredTerm: g.preferredTerm.trim(),
+              avoidedTerm: g.avoidedTerm.trim(),
+              contextNote: g.contextNote.trim(),
+              language: g.language,
+              createdAt: now,
+            }));
+          nextGlossary = [...prev.glossaryTerms, ...addedTerms];
+
+          const existingBrandMessages = prev.keyMessages.filter(
+            (m) => m.brandId === brandId
+          );
+          const existingMsgKeys = new Set(
+            existingBrandMessages.map((m) => m.title.toLowerCase())
+          );
+          const msgQuota = proActive
+            ? 20
+            : Math.max(
+                0,
+                FREE_TIER_LIMITS.maxKeyMessages - existingBrandMessages.length
+              );
+          const addedMessages: KeyMessage[] = imported.keyMessages
+            .filter((m) => !existingMsgKeys.has(m.title.toLowerCase()))
+            .slice(0, msgQuota)
+            .map((m, idx) => ({
+              id: `msg-imp-${ts}-${idx + 1}`,
+              brandId,
+              title: m.title.trim(),
+              detail: m.detail.trim(),
+              language: m.language,
+              createdAt: now,
+            }));
+          nextMessages = [...prev.keyMessages, ...addedMessages];
+
+          const existingBrandForbidden = prev.forbiddenWords.filter(
+            (f) => f.brandId === brandId
+          );
+          const existingForbKeys = new Set(
+            existingBrandForbidden.map((f) => f.term.toLowerCase())
+          );
+          const forbQuota = proActive
+            ? 20
+            : Math.max(
+                0,
+                FREE_TIER_LIMITS.maxForbiddenWords -
+                  existingBrandForbidden.length
+              );
+          const addedForbidden: ForbiddenWord[] = imported.forbiddenWords
+            .filter((f) => !existingForbKeys.has(f.term.toLowerCase()))
+            .slice(0, forbQuota)
+            .map((f, idx) => ({
+              id: `forb-imp-${ts}-${idx + 1}`,
+              brandId,
+              term: f.term.trim(),
+              reason: f.reason.trim(),
+              language: f.language,
+              createdAt: now,
+            }));
+          nextForbidden = [...prev.forbiddenWords, ...addedForbidden];
+        }
+
+        return {
+          ...prev,
+          brands: nextBrands,
+          glossaryTerms: nextGlossary,
+          keyMessages: nextMessages,
+          forbiddenWords: nextForbidden,
+        };
+      });
+    },
+    [commitState, isGuest]
+  );
+
   const togglePlanDevMode = useCallback(() => {
     commitState((prev) => ({
       ...prev,
@@ -893,6 +1306,9 @@ export function BrandRailProvider({
     isGoogleAuthConfigured,
     authError,
     clearAuthError,
+    sessionExpiredNotice,
+    clearSessionExpiredNotice,
+    validateSession,
     loginAsGuest,
     loginWithGoogle,
     updateAccountName,
@@ -914,6 +1330,7 @@ export function BrandRailProvider({
     switchBrand,
     createBrand,
     updateActiveBrand,
+    applyImportedGuidelines,
     addGlossaryTerm,
     updateGlossaryTerm,
     deleteGlossaryTerm,

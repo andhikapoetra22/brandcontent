@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { NextRequest, NextResponse } from "next/server";
+import { buildLanguageCraftDirective } from "@/lib/gemini-prompts";
 import { UiLanguage } from "@/lib/i18n";
 import {
   BrandProfile,
@@ -118,10 +119,15 @@ export async function POST(req: NextRequest) {
       `Voice Pillars:\n${pillarsBlock}`,
       `Preferred Terminology:\n${glossaryBlock}`,
       `Forbidden Words (NEVER use in rewrite):\n${forbiddenBlock}`,
+      buildLanguageCraftDirective(
+        resolvedCopyLang,
+        brand.voiceDimensions.formality
+      ),
       `Instructions:`,
-      `- Evaluate how closely the submitted copy matches the brand's voice dimensions, pillars, and guardrails.`,
+      `- Evaluate grammar/spelling clarity AND how closely the submitted copy matches the brand's voice dimensions, pillars, and guardrails.`,
+      `- Flag any stiff Bahasa Baku, robotic translationese, grammar typos, off-tone phrasing, avoided terms, or forbidden words inside "issues".`,
       `- Write "summary", "dimensionChecks", and "issues" in ${feedbackLang}.`,
-      `- Write "rewrittenCopy" in ${rewriteLang}, preserving the core message while making it 100% aligned with the Brand DNA and completely free of forbidden words or avoided terms.`,
+      `- Write "rewrittenCopy" in ${rewriteLang}, preserving the core message while fixing grammar/flow and making it 100% aligned with the Brand DNA and completely free of forbidden words or avoided terms.`,
       `- Score honestly from 0 to 100. Verdict must be "Aligned" (>=80), "Needs Tweaks" (55-79), or "Off-Brand" (<55).`,
     ].join("\n\n");
 

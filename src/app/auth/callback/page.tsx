@@ -49,6 +49,8 @@ export default function AuthCallbackPage() {
         // Check if Supabase auto-exchanged the code already
         const { data: existing } = await supabase.auth.getSession();
         if (existing.session) {
+          window.localStorage.setItem("brandrail:last_active_at", String(Date.now()));
+          window.sessionStorage.removeItem("brandrail:session_expired");
           if (active) router.replace("/overview");
           return;
         }
@@ -58,6 +60,8 @@ export default function AuthCallbackPage() {
           // Double-check session in case exchange ran concurrently
           const { data: retry } = await supabase.auth.getSession();
           if (retry.session) {
+            window.localStorage.setItem("brandrail:last_active_at", String(Date.now()));
+            window.sessionStorage.removeItem("brandrail:session_expired");
             if (active) router.replace("/overview");
             return;
           }
@@ -67,6 +71,8 @@ export default function AuthCallbackPage() {
           return;
         }
 
+        window.localStorage.setItem("brandrail:last_active_at", String(Date.now()));
+        window.sessionStorage.removeItem("brandrail:session_expired");
         if (active) {
           router.replace("/overview");
         }
@@ -76,6 +82,8 @@ export default function AuthCallbackPage() {
       // Fallback for implicit hash fragment or already-active session
       const { data } = await supabase.auth.getSession();
       if (data.session) {
+        window.localStorage.setItem("brandrail:last_active_at", String(Date.now()));
+        window.sessionStorage.removeItem("brandrail:session_expired");
         if (active) router.replace("/overview");
         return;
       }

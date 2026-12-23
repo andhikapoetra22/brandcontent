@@ -1,0 +1,13 @@
+{
+  "id": "P010",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "My team already drafts in ChatGPT using client brand docs from Notion and manages calendars and approvals in Google Sheets and Planable, so I am not adding another standalone workspace. Even at $6 a month, the hassle of moving client guidelines and copy-pasting drafts between tools outweighs what I get.",
+  "objection": "Our team already manages content calendars and approvals in Google Sheets, Notion, and Planable, so a separate copy workspace with its own calendar just duplicates our workflow instead of fitting into it.",
+  "would_change_my_mind": "If it worked directly inside Google Docs, Notion, or Planable as an add-on or extension and let me import our existing brand PDFs instead of rebuilding guidelines and calendars in a new app.",
+  "price_too_cheap": 3,
+  "price_cheap": 8,
+  "price_expensive": 20,
+  "price_too_expensive": 35
+}

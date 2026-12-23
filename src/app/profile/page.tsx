@@ -2,9 +2,18 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Check, Crown, LogOut, User } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  Crown,
+  LogOut,
+  Puzzle,
+  User,
+} from "lucide-react";
 import { GoogleIcon } from "@/components/modals/upgrade-modal";
 import { useBrandRail } from "@/context/brandrail-context";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -27,6 +36,42 @@ export default function ProfilePage() {
 
   const [displayName, setDisplayName] = useState(authSession?.name ?? "");
   const [savedNotice, setSavedNotice] = useState(false);
+  const [extTokenCopied, setExtTokenCopied] = useState(false);
+  const [extTokenError, setExtTokenError] = useState<string | null>(null);
+
+  const handleCopyExtensionToken = async () => {
+    setExtTokenError(null);
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      setExtTokenError(
+        uiLanguage === "id"
+          ? "Masuk dengan Google terlebih dahulu untuk menyinkronkan ekstensi."
+          : "Sign in with Google first to sync the Chrome extension."
+      );
+      return;
+    }
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) {
+      setExtTokenError(
+        uiLanguage === "id"
+          ? "Sesi Google tidak ditemukan. Masuk ulang dengan Google untuk mendapatkan token baru."
+          : "No active Google session found. Sign in again with Google for a fresh sync token."
+      );
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(token);
+      setExtTokenCopied(true);
+      setTimeout(() => setExtTokenCopied(false), 2200);
+    } catch {
+      setExtTokenError(
+        uiLanguage === "id"
+          ? "Gagal menyalin ke clipboard."
+          : "Could not copy to clipboard."
+      );
+    }
+  };
 
   useEffect(() => {
     if (authSession?.name) {
@@ -244,6 +289,60 @@ export default function ProfilePage() {
         </div>
       </section>
 
+      {/* Chrome Extension Sync */}
+      <section className="rounded-xl border border-hairline bg-white p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-xl">
+            <div className="flex items-center gap-2">
+              <Puzzle className="h-4 w-4 text-rail" aria-hidden="true" />
+              <h2 className="text-[15px] font-semibold text-ink">
+                {uiLanguage === "id"
+                  ? "Ekstensi Chrome BrandRail"
+                  : "BrandRail Chrome Extension"}
+              </h2>
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-muted">
+              {uiLanguage === "id"
+                ? "Periksa tata bahasa, nada suara Brand DNA, dan kata terlarang langsung di Google Docs, Notion, Canva, dan LinkedIn tanpa pindah tab."
+                : "Check grammar, Brand DNA tone, and forbidden words directly inside Google Docs, Notion, Canva, and LinkedIn without switching tabs."}
+            </p>
+          </div>
+
+          {!isGuest ? (
+            <button
+              type="button"
+              onClick={() => void handleCopyExtensionToken()}
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-rail-border bg-rail-soft px-3.5 text-xs font-semibold text-rail-ink transition hover:bg-rail-border/40"
+            >
+              {extTokenCopied ? (
+                <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {extTokenCopied
+                ? uiLanguage === "id"
+                  ? "Token disalin"
+                  : "Sync token copied"
+                : uiLanguage === "id"
+                  ? "Salin token sinkronisasi"
+                  : "Copy extension sync token"}
+            </button>
+          ) : (
+            <span className="rounded-full border border-hairline bg-subtle px-3 py-1 text-xs font-medium text-muted">
+              {uiLanguage === "id"
+                ? "Perlu masuk dengan Google"
+                : "Requires Google sign-in"}
+            </span>
+          )}
+        </div>
+
+        {extTokenError && (
+          <p role="alert" className="mt-3 text-xs text-red-700">
+            {extTokenError}
+          </p>
+        )}
+      </section>
+
       {/* Preferences & Sign Out */}
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-hairline bg-white p-6">
         <div>
@@ -251,6 +350,15 @@ export default function ProfilePage() {
             {t.profile.preferencesSection}
           </h2>
           <p className="mt-0.5 text-xs text-muted">{t.profile.languageLabel}</p>
+          <p className="mt-1 text-[11px] text-muted">
+            {isGuest
+              ? uiLanguage === "id"
+                ? "Keluar otomatis setelah 2 jam tidak aktif"
+                : "Auto sign-out after 2 hours of inactivity"
+              : uiLanguage === "id"
+                ? "Keluar otomatis setelah 24 jam tidak aktif"
+                : "Auto sign-out after 24 hours of inactivity"}
+          </p>
         </div>
 
         <div className="flex items-center gap-3">

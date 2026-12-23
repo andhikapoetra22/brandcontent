@@ -13,9 +13,11 @@ import {
   Plus,
   Save,
   Trash2,
+  Upload,
   Wand2,
   X,
 } from "lucide-react";
+import { ImportGuidelinesModal } from "@/components/brand-dna/import-guidelines-modal";
 import { LanguageSelect } from "@/components/ui/language-select";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useBrandRail } from "@/context/brandrail-context";
@@ -75,6 +77,7 @@ export default function BrandDnaPage() {
   const [previewLang, setPreviewLang] = useState<CopyLanguage>("id");
   const [goalInput, setGoalInput] = useState("");
   const [painInput, setPainInput] = useState("");
+  const [importModalOpen, setImportModalOpen] = useState(false);
   const [pendingDeletePillar, setPendingDeletePillar] = useState<{
     id: string;
     title: string;
@@ -361,13 +364,25 @@ export default function BrandDnaPage() {
     <div className="space-y-6">
       {/* Clean Header with 3-Tab Navigation Below Title & Description */}
       <div className="space-y-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">
-            {t.brandDna.title}
-          </h1>
-          <p className="mt-1 text-sm text-muted">
-            {t.brandDna.subtitle(displayBrandName)}
-          </p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-ink">
+              {t.brandDna.title}
+            </h1>
+            <p className="mt-1 text-sm text-muted">
+              {t.brandDna.subtitle(displayBrandName)}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setImportModalOpen(true)}
+            className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-rail-border bg-rail-soft px-3.5 text-xs font-semibold text-rail-ink transition hover:bg-rail-border/40"
+          >
+            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+            {uiLanguage === "id"
+              ? "Impor panduan (PDF / teks)"
+              : "Import guideline (PDF / text)"}
+          </button>
         </div>
 
         <div
@@ -1515,6 +1530,12 @@ export default function BrandDnaPage() {
           setPendingDeletePillar(null);
         }}
         onCancel={() => setPendingDeletePillar(null)}
+      />
+
+      <ImportGuidelinesModal
+        open={importModalOpen}
+        onClose={() => setImportModalOpen(false)}
+        onApplied={(msg) => showNotice(msg)}
       />
     </div>
   );

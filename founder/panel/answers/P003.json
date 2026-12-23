@@ -1,0 +1,13 @@
+{
+  "id": "P003",
+  "buys": true,
+  "purchases_first_month": 1,
+  "reason_code": "convenience",
+  "reason": "I would test the free guest trial on a real bilingual client draft first, and if the inline checker catches off-brand tone and forbidden words faster than re-prompting ChatGPT, I'd upgrade to Pro right away since the free tier only allows one brand. At $6/month (~Rp 99,000), it easily pays for itself if it saves me even one round of weekly client revisions.",
+  "objection": "I already pay for ChatGPT and Canva Pro, so I'm hesitant to add another subscription and workspace tab—especially if the Indonesian copy still sounds stiff or translated and needs heavy editing anyway.",
+  "would_change_my_mind": "If the free trial drafts in Indonesian sound unnatural or the 1-click Auto-fix isn't noticeably more consistent than my existing ChatGPT prompts, I wouldn't pay for Pro.",
+  "price_too_cheap": 2,
+  "price_cheap": 5,
+  "price_expensive": 12,
+  "price_too_expensive": 20
+}

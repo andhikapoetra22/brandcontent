@@ -1,0 +1,13 @@
+{
+  "id": "P008",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "convenience",
+  "reason": "At $6/month the price is reasonable—same as Canva Pro—but I already have our brand guidelines in a PDF and Notion and don't have time in a normal week to manually rebuild all our tone rules, personas, and word lists in a new tool. Getting manager approval for another subscription is also a tough sell when I'm not sure junior writers will actually remember to use a separate workspace.",
+  "objection": "Manually setting up Brand DNA, tone sliders, glossaries, and forbidden word lists from scratch takes too much upfront time, and there's no guarantee my writers will switch out of their current workflow.",
+  "would_change_my_mind": "Being able to upload my existing PDF or Notion brand guideline doc to automatically extract the Brand DNA, preferred terms, and forbidden words in minutes instead of typing everything in manually.",
+  "price_too_cheap": 2,
+  "price_cheap": 5,
+  "price_expensive": 10,
+  "price_too_expensive": 15
+}

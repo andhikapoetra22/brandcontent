@@ -1,0 +1,13 @@
+{
+  "id": "P019",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "At $6 a month the price is easy to get approved for unlimited client brands, but I doubt my junior writers will leave ChatGPT and our existing Notion or Google Docs flow to work inside another separate web workspace. In a busy week, migrating client guidelines into a new tool only to end up being the only one using it feels like extra work I do not have time for.",
+  "objection": "Junior writers already skim past our PDF and Notion guidelines and paste straight into ChatGPT, so a separate workspace with no mention of team seats or integrations into where we actually write and schedule will likely turn into shelfware.",
+  "would_change_my_mind": "A Google Docs or Notion integration (or browser extension) with shared team access so writers get checked right where they already draft, plus importing our existing PDF or Notion guidelines directly.",
+  "price_too_cheap": 2,
+  "price_cheap": 6,
+  "price_expensive": 15,
+  "price_too_expensive": 25
+}

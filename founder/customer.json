@@ -1,0 +1,71 @@
+{
+  "business": "BrandRail",
+  "target": "Social media agencies and in-house company marketing/brand teams (Indonesian and bilingual ID/EN) that need to keep their brand tone, voice, and terminology consistent across writers and channels",
+  "where": "Indonesia & regional bilingual (ID/EN) teams, online",
+  "age": [23, 42],
+  "segments": [
+    {
+      "name": "Social media agency (account lead, creative director, or copy lead managing multiple client brands)",
+      "share": 0.45,
+      "income": [18000, 60000]
+    },
+    {
+      "name": "In-house company brand or marketing team (brand manager, content lead, social media specialist keeping brand voice on track)",
+      "share": 0.40,
+      "income": [10000, 34000]
+    },
+    {
+      "name": "Freelance social media manager / copywriter serving multiple company clients",
+      "share": 0.15,
+      "income": [6000, 18000]
+    }
+  ],
+  "behaviours": [
+    {
+      "name": "ChatGPT & Canva loyalist",
+      "share": 0.24,
+      "how": "Already uses ChatGPT or Canva Pro and stores brand guidelines in Google Docs, PDFs, or Notion."
+    },
+    {
+      "name": "Brand-consistency guardian",
+      "share": 0.22,
+      "how": "Spends hours every week fixing off-tone captions, wrong terminology, and banned claims written by junior team members."
+    },
+    {
+      "name": "Budget-conscious team buyer",
+      "share": 0.18,
+      "how": "Compares every SaaS subscription against Canva Pro (~$6/mo) and ChatGPT Plus (~$20/mo) and needs easy manager approval."
+    },
+    {
+      "name": "Workflow consolidator",
+      "share": 0.14,
+      "how": "Only adopts a new tool if it actually reduces back-and-forth across docs, chat, and content sheets."
+    },
+    {
+      "name": "Skeptical of AI tone",
+      "share": 0.12,
+      "how": "Distrusts AI tools that output stiff Bahasa Baku or generic social hooks that lose the brand's real personality."
+    },
+    {
+      "name": "Pragmatic early adopter",
+      "share": 0.10,
+      "how": "Tests free tiers on real drafts and pays quickly when a tool proves it saves weekly revision time."
+    }
+  ],
+  "objections": [
+    "We already pay for ChatGPT and Canva Pro, why add another subscription just for brand voice?",
+    "Setting up Brand DNA, personas, glossaries, and forbidden lists manually takes too much upfront time",
+    "AI tools still write stiff, generic Bahasa Indonesia or drift off-brand on longer scripts",
+    "Our team already manages content calendars and approvals in Google Sheets, Notion, or Planable",
+    "The Free tier already gives unlimited Copy Checker and Copy Calendar, so why upgrade to Pro?",
+    "Is a cheap new solo SaaS reliable enough to hold our company or client brand guidelines?",
+    "Will junior writers actually use a separate workspace instead of just pasting into ChatGPT?"
+  ],
+  "habits": [
+    "you review or write 20 to 50 social posts, carousels, and short video scripts every week across Instagram, TikTok, and LinkedIn",
+    "you have a PDF or Notion brand guideline doc that junior writers and new hires rarely read carefully",
+    "you catch off-brand wording, wrong product terms, or risky claims right before content is scheduled to post",
+    "you handle copy in Indonesian, English, or both depending on the campaign or client",
+    "you try free plans on a real brief before asking your manager or putting a card down"
+  ]
+}

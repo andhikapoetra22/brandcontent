@@ -1,9 +1,16 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowLeft, Loader2, UserCheck } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Clock,
+  Loader2,
+  ShieldCheck,
+  UserCheck,
+} from "lucide-react";
 import { BrandMark } from "@/components/layout/brand-mark";
 import { GoogleIcon } from "@/components/modals/upgrade-modal";
 import { useBrandRail } from "@/context/brandrail-context";
@@ -14,15 +21,42 @@ export default function LoginPage() {
     uiLanguage,
     setUiLanguage,
     t,
+    isHydrated,
+    authSession,
+    validateSession,
     loginAsGuest,
     loginWithGoogle,
     authError,
     clearAuthError,
+    sessionExpiredNotice,
+    clearSessionExpiredNotice,
   } = useBrandRail();
   const [signingInGoogle, setSigningInGoogle] = useState(false);
+  const [validatingExisting, setValidatingExisting] = useState(true);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    let active = true;
+
+    const check = async () => {
+      const isValid = await validateSession();
+      if (!active) return;
+      if (isValid) {
+        router.replace("/overview");
+        return;
+      }
+      setValidatingExisting(false);
+    };
+
+    void check();
+    return () => {
+      active = false;
+    };
+  }, [isHydrated, validateSession, router]);
 
   const handleGoogleLogin = async () => {
     clearAuthError();
+    clearSessionExpiredNotice();
     setSigningInGoogle(true);
     const result = await loginWithGoogle();
     if (!result.ok) {
@@ -31,9 +65,25 @@ export default function LoginPage() {
   };
 
   const handleGuestLogin = () => {
+    clearSessionExpiredNotice();
     loginAsGuest();
     router.push("/overview");
   };
+
+  if (!isHydrated || validatingExisting || authSession) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-white px-4 text-ink">
+        <div className="flex items-center gap-2.5 text-sm text-muted">
+          <Loader2 className="h-4 w-4 animate-spin text-rail" aria-hidden="true" />
+          <span>
+            {uiLanguage === "id"
+              ? "Memeriksa sesi masuk..."
+              : "Checking your session..."}
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-white text-ink">
@@ -103,6 +153,23 @@ export default function LoginPage() {
             <p className="mt-2 text-sm text-muted">{t.login.subtitle}</p>
           </div>
 
+          {sessionExpiredNotice && (
+            <div
+              role="status"
+              className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900"
+            >
+              <Clock
+                className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
+                aria-hidden="true"
+              />
+              <span>
+                {uiLanguage === "id"
+                  ? "Sesi Anda berakhir otomatis karena tidak aktif. Silakan masuk kembali untuk melanjutkan."
+                  : "You were signed out automatically due to inactivity. Please sign in again to continue."}
+              </span>
+            </div>
+          )}
+
           <div className="space-y-5 rounded-2xl border border-hairline bg-white p-6 shadow-[0_18px_48px_rgba(15,23,42,0.06)] sm:p-7">
             {/* Google Sign-In */}
             <div className="space-y-2.5">
@@ -161,6 +228,18 @@ export default function LoginPage() {
           </div>
 
           <p className="text-center text-xs text-muted">{t.login.footerHint}</p>
+
+          <div className="flex items-start justify-center gap-2 rounded-xl border border-hairline bg-subtle/60 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-muted">
+            <ShieldCheck
+              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rail"
+              aria-hidden="true"
+            />
+            <span>
+              {uiLanguage === "id"
+                ? "Panduan brand dan draf Anda disimpan terpisah per akun dengan Row Level Security di Supabase dan tidak digunakan untuk melatih model AI publik."
+                : "Your brand guidelines and drafts are isolated per account with Supabase Row Level Security and are never used to train public AI models."}
+            </span>
+          </div>
         </div>
       </main>
     </div>

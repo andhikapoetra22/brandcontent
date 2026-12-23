@@ -1,0 +1,13 @@
+{
+  "id": "P001",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "trust",
+  "reason": "The $6 price looks tempting on paper, but I am not moving real client brand guidelines into an unproven solo SaaS or spending manager approval on another subscription when ChatGPT and our shared docs already cover the basics. I might test the free tier with a dummy brief, but I would not put a card down this month.",
+  "objection": "A brand-new $6/month tool promising unlimited brands and AI drafts makes me worry about reliability, client data confidentiality, and whether it will even be around in six months—plus whether its Indonesian and English output actually sounds natural.",
+  "would_change_my_mind": "Clear reassurance on client data privacy and stability, plus running a real brief through the free tier where my writers genuinely save time over our current ChatGPT and Google Docs setup.",
+  "price_too_cheap": 3,
+  "price_cheap": 6,
+  "price_expensive": 15,
+  "price_too_expensive": 25
+}

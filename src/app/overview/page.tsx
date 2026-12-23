@@ -1,15 +1,18 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
   BookOpenCheck,
+  Check,
   Dna,
   FileText,
   PenLine,
   ShieldCheck,
+  Upload,
 } from "lucide-react";
+import { ImportGuidelinesModal } from "@/components/brand-dna/import-guidelines-modal";
 import { useBrandRail } from "@/context/brandrail-context";
 import { BRAND_ARCHETYPES } from "@/lib/voice-matrix";
 
@@ -30,6 +33,8 @@ export default function OverviewPage() {
     t,
   } = useBrandRail();
 
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [importNotice, setImportNotice] = useState<string | null>(null);
   const isBrandEmpty = !activeBrand.name.trim();
   const isId = uiLanguage === "id";
   const activeArchetype = BRAND_ARCHETYPES.find(
@@ -90,6 +95,49 @@ export default function OverviewPage() {
             </>
           )}
         </div>
+      </section>
+
+      {importNotice && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-900"
+        >
+          <Check className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+          <span>{importNotice}</span>
+        </div>
+      )}
+
+      {/* Brand Guideline Auto-Importer Callout */}
+      <section
+        aria-label={isId ? "Impor panduan brand" : "Import brand guideline"}
+        className="flex flex-col gap-4 rounded-xl border border-rail-border/80 bg-rail-soft/45 p-5 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div className="flex items-start gap-3.5">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rail-border/70 bg-white text-rail shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+            <Upload className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div className="max-w-2xl">
+            <h2 className="text-[15px] font-semibold text-ink">
+              {isId
+                ? "Sudah punya panduan brand? Tambahkan di sini"
+                : "Already have a brand guideline? Add it here"}
+            </h2>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted">
+              {isId
+                ? "Unggah file PDF, TXT, atau Markdown brand book Anda, atau tempel 2 sampai 5 contoh caption terbaik. BrandRail otomatis mengisi Brand DNA, persona, dan guardrail."
+                : "Upload your PDF, TXT, or Markdown brand book, or paste 2 to 5 approved captions. BrandRail fills in your Brand DNA, persona, and guardrails automatically."}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setImportModalOpen(true)}
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-rail px-4 text-[13px] font-semibold text-white transition hover:bg-rail-hover"
+        >
+          <Upload className="h-4 w-4" aria-hidden="true" />
+          {isId ? "Unggah panduan" : "Upload guideline"}
+        </button>
       </section>
 
       {/* Guided 4-Step Workflow Overview */}
@@ -495,6 +543,14 @@ export default function OverviewPage() {
           )}
         </div>
       </section>
+      <ImportGuidelinesModal
+        open={importModalOpen}
+        onClose={() => setImportModalOpen(false)}
+        onApplied={(msg) => {
+          setImportNotice(msg);
+          setTimeout(() => setImportNotice(null), 5000);
+        }}
+      />
     </div>
   );
 }

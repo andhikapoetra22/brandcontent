@@ -1,0 +1,13 @@
+{
+  "id": "P014",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "convenience",
+  "reason": "At $6 a month the price isn't the problem, but I already have our brand guidelines in a PDF and Notion and don't have time in a normal week to manually rebuild Brand DNA, personas, glossaries, and forbidden lists from scratch. The free plan also caps me at 1 pillar, 3 terms, and 3 forbidden words, which is too cramped to test on real drafts and prove it actually saves my weekly revision time.",
+  "objection": "Manually setting up archetypes, tone sliders, glossaries, and forbidden lists takes too much upfront effort, especially without knowing if the bilingual auto-fix is genuinely good or if junior writers will even use another workspace.",
+  "would_change_my_mind": "One-click import from my existing PDF or Notion brand guideline doc to auto-fill the Brand DNA, glossary, and forbidden words so I can test it on real drafts in five minutes.",
+  "price_too_cheap": 2,
+  "price_cheap": 6,
+  "price_expensive": 15,
+  "price_too_expensive": 25
+}

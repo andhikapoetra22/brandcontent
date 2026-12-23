@@ -1,0 +1,13 @@
+{
+  "id": "P002",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "convenience",
+  "reason": "At $6/month the price isn't the problem, but a standalone web workspace with its own copy calendar just adds another tab to copy-paste between our Docs, chat threads, and client content sheets. Since the free tier already includes unlimited Copy Checker and Copy Calendar, I have no reason to pay before knowing whether it actually saves my team time on bilingual ID/EN copy.",
+  "objection": "There is no mention of multi-writer collaboration, client approval flows, or syncing with Docs and Sheets, so it looks like it creates more back-and-forth rather than consolidating our workflow—and the free tier already lets me test the core checker.",
+  "would_change_my_mind": "Native integration with Google Docs and Sheets (or a shared workspace with writer roles and client approval links) so we can check client Brand DNA and sign off on 20–50 weekly posts without copy-pasting between tools.",
+  "price_too_cheap": 4,
+  "price_cheap": 12,
+  "price_expensive": 29,
+  "price_too_expensive": 50
+}
